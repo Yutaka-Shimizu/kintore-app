@@ -8,8 +8,8 @@
 <link rel="icon" href="icon-192.png">
 <title>筋トレ記録</title>
 <style>
-:root{--bg:#f4f7f9;--fg:#1b2630;--card:#fff;--ac:#0b6e99;--mut:#5f7080;--line:#d6dee5;--ok:#1a7f4b;--bad:#b3261e}
-@media (prefers-color-scheme:dark){:root{--bg:#0f161c;--fg:#e6edf3;--card:#18222b;--ac:#5cc0e8;--mut:#9aabba;--line:#2c3a46;--ok:#5bd195;--bad:#ff8a80}}
+:root{--bg:#f4f7f9;--fg:#1b2630;--card:#fff;--ac:#0b6e99;--mut:#5f7080;--line:#d6dee5;--ok:#c0562a;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#0f161c;--fg:#e6edf3;--card:#18222b;--ac:#5cc0e8;--mut:#9aabba;--line:#2c3a46;--ok:#ffb070;--bad:#ff8a80}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Noto Sans JP","Yu Gothic",sans-serif;padding-bottom:76px}
 header{background:var(--ac);color:#fff;padding:12px 16px;font-weight:bold}
@@ -18,17 +18,18 @@ main{padding:12px 16px;max-width:640px;margin:0 auto}
 h2{font-size:1rem;margin:0 0 8px}
 label{display:block;font-size:.8rem;color:var(--mut);margin-top:6px}
 input,select,button,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;min-height:44px}
-.row{display:flex;gap:8px}.row>*{flex:1}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
 button.pri{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:bold;margin-top:8px}
 button.sm{width:auto;min-height:36px;padding:4px 10px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;border-radius:0;background:none;min-height:56px;font-size:.8rem;color:var(--mut)}
+nav button{flex:1;border:0;border-radius:0;background:none;min-height:56px;font-size:.78rem;color:var(--mut);padding:4px}
 nav button[aria-current=true]{color:var(--ac);font-weight:bold;border-top:3px solid var(--ac)}
-.set{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.set{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .mut{color:var(--mut);font-size:.85rem}
-canvas{width:100%;height:220px;display:block}
+canvas{width:100%;height:240px;display:block}
 .hide{display:none}
 table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{border-bottom:1px solid var(--line);padding:4px;text-align:right}th:first-child,td:first-child{text-align:left}
+iframe{width:100%;height:calc(100vh - 150px);min-height:520px;border:0;border-radius:12px;background:var(--card)}
 </style>
 </head>
 <body>
@@ -39,6 +40,7 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{border-bottom:1
   <label>日付</label><input type="date" id="d">
   <label>種目</label><select id="ex"></select>
   <div class="mut" id="last"></div>
+  <button class="sm" id="explain" style="margin-top:6px">この種目の解説アニメを見る</button>
   <div class="row"><div><label id="wl">重量(kg)</label><input type="number" id="w" inputmode="decimal" step="0.5"></div>
   <div><label>回数</label><input type="number" id="r" inputmode="numeric" step="1"></div></div>
   <div class="row"><div><label>セット数(同じ重量・回数)</label><input type="number" id="ns" inputmode="numeric" min="1" max="20" step="1" value="1"></div>
@@ -52,7 +54,8 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{border-bottom:1
 <section id="p-chart" class="hide">
  <div class="card"><h2>伸びのグラフ</h2>
   <select id="cex"></select>
-  <label>指標</label><select id="cmet"><option value="e1rm">推定1RM(Epley式)</option><option value="top">最大重量</option><option value="vol">総挙上量(重量×回数)</option></select>
+  <div class="row"><div><label>指標</label><select id="cmet"><option value="e1rm">推定1RM(Epley式)</option><option value="top">最大重量</option><option value="vol">総挙上量(重量×回数)</option></select></div>
+  <div><label>近似曲線</label><select id="cfit"><option value="none">なし</option><option value="lin">直線</option><option value="quad">2次曲線</option></select></div></div>
   <canvas id="cv"></canvas><div class="mut" id="cnote"></div></div>
  <div class="card"><h2>履歴(種目別、直近)</h2><div id="hist"></div></div>
 </section>
@@ -63,39 +66,60 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{border-bottom:1
   <div><label>骨格筋量(kg)</label><input type="number" id="bm" step="0.1" inputmode="decimal"></div>
   <div><label>体脂肪率(%)</label><input type="number" id="bf" step="0.1" inputmode="decimal"></div></div>
   <button class="pri" id="badd">保存</button></div>
- <div class="card"><h2>推移</h2><select id="bmet"><option value="w">体重</option><option value="m">骨格筋量</option><option value="f">体脂肪率</option></select><canvas id="bcv"></canvas><div id="blist"></div></div>
- <div class="card"><h2>InBodyデータの取り込み(CSV)</h2>
-  <div class="mut">InBodyアプリから直接の自動連携は確認できていません。手入力か、CSV(列: 日付,体重,骨格筋量,体脂肪率 または 英語 date,weight,skeletal muscle,body fat)で取り込めます。</div>
-  <input type="file" id="bcsv" accept=".csv,text/csv,text/plain"></div>
+ <div class="card"><h2>推移と近似曲線</h2>
+  <div class="row"><div><label>項目</label><select id="bmet"><option value="w">体重</option><option value="m">骨格筋量</option><option value="f">体脂肪率</option><option value="l">除脂肪体重(計算)</option><option value="i">FFMI(計算)</option></select></div>
+  <div><label>期間</label><select id="brange"><option value="0">全期間</option><option value="365">直近1年</option><option value="180">直近半年</option><option value="90">直近90日</option></select></div></div>
+  <div class="row"><div><label>近似曲線</label><select id="bfit"><option value="ma">移動平均(日数)</option><option value="lin">直線</option><option value="quad">2次曲線</option><option value="none">なし</option></select></div>
+  <div id="bwwrap"><label>移動平均の日数</label><input type="number" id="bwin" value="10" min="2" max="90" inputmode="numeric"></div></div>
+  <canvas id="bcv"></canvas><div class="mut" id="bnote"></div></div>
+ <div class="card"><h2>記録一覧</h2><div id="blist"></div><button id="bmore" class="sm" style="margin-top:6px">もっと見る</button></div>
+ <div class="card"><h2>InBodyデータの取り込み</h2>
+  <div class="mut">ジムの業務用InBodyの結果は、アプリへ自動連携できません(未確認)。記入用ファイル(.xlsx)に追記し、ここで取り込んでください。CSVも可。列: 日付, 体重, 骨格筋量, 体脂肪率。同じ日付は上書きされます。</div>
+  <input type="file" id="bcsv" accept=".xlsx,.csv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+  <button id="bexp" style="margin-top:8px">身体データをCSVで書き出し</button></div>
+</section>
+<section id="p-help" class="hide">
+ <iframe id="af" title="種目解説アニメ"></iframe>
 </section>
 <section id="p-set" class="hide">
+ <div class="card"><h2>種目の管理</h2>
+  <div id="exlist"></div>
+  <label>種目を追加</label><input id="nex" placeholder="種目名">
+  <div class="row" style="margin-top:6px"><input id="nw" type="number" placeholder="初期重量(任意)" step="0.5"><select id="nu"><option>kg</option><option>lb</option></select></div>
+  <button class="pri" id="nadd">追加</button>
+  <button id="nprop" style="margin-top:8px">提案の種目(02資料)をまとめて追加</button></div>
  <div class="card"><h2>バックアップ</h2><div class="mut">データはこの端末のブラウザ内だけに保存され、外部へ送信しません。ブラウザのデータ消去で消えるため、時々書き出してください。</div>
   <button class="pri" id="exj">JSONで書き出し(全データ)</button>
   <button id="exc" style="margin-top:8px">CSVで書き出し(トレーニング)</button>
   <label>JSON読み込み(現在のデータを置き換え)</label><input type="file" id="imj" accept=".json,application/json"></div>
- <div class="card"><h2>種目の追加</h2><input id="nex" placeholder="種目名"><div class="row" style="margin-top:6px"><input id="nw" type="number" placeholder="初期重量" step="0.5"><select id="nu"><option>kg</option><option>lb</option></select></div><button id="nadd" style="margin-top:6px">追加</button></div>
  <div class="card"><h2>データを消す</h2><button id="wipe" style="color:var(--bad)">全データを削除</button></div>
 </section>
 </main>
-<nav><button data-p="log" aria-current="true">記録</button><button data-p="chart">グラフ</button><button data-p="body">身体</button><button data-p="set">設定</button></nav>
+<nav><button data-p="log" aria-current="true">記録</button><button data-p="chart">グラフ</button><button data-p="body">身体</button><button data-p="help">解説</button><button data-p="set">設定</button></nav>
 <script>
 const KEY='kintore-v1';
 const BASE=[["ダンベルプレス",28],["インクラインダンベルプレス",26],["サイドレイズ",10],["ダンベルショルダープレス",22],["フェイスプル",17.5],["ケーブルクロスオーバー",50,"lb"],["ラットプルダウン",60],["シーテッドローイング",70],["ダンベルシュラッグ",32],["バーベルスクワット",70],["レッグエクステンション",85],["レッグカール",42.5],["スタンディングカーフ",145],["アブドミナル",75],["ブルガリアンスクワット",14],["パロフプレス",null],["ケーブルウッドチョップ",null],["ファーマーズキャリー",null],["ステップアップ",null],["リストカール",null]];
+const PROP=["ケーブルプレスダウン","ケーブル外旋","リバースリストカール","ハンマーカール","レッグプレス","グルートブリッジ","サイドプランク","プランク","デッドバグ","リバースランジ","サイドランジ","ヒップアブダクション","リアデルトイド","Tバーロー","バトルロープ","チェストプレス","デッドハング","アームカール"];
+const ANIME=["ダンベルプレス","ショルダープレス","ラットプルダウン","シーテッドロー","フェイスプル","ケーブルウッドチョップ","パロフプレス","バーベルスクワット","ブルガリアンスクワット","ステップアップ","ファーマーズキャリー","プランク"];
+const HEIGHT=1.75;
 const store={get(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v));return true}catch(e){alert('保存できませんでした(容量またはブラウザ設定)。JSONで書き出してください。');return false}}};
 let db=store.get()||{ex:BASE.map(([n,w,u])=>({n,w,u:u||'kg'})),sets:[],body:[{d:'2026-10-17',w:66.4,m:30.4,f:18.7}]};
 const $=id=>document.getElementById(id),today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
 const save=()=>store.set(db);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 $('d').value=today();$('bd').value=today();
-function fillEx(){for(const id of['ex','cex']){const s=$(id),v=s.value;s.innerHTML='';db.ex.forEach(e=>{const o=document.createElement('option');o.value=e.n;o.textContent=e.n;s.appendChild(o)});if(v)s.value=v}}
+function fillEx(){for(const id of['ex','cex']){const s=$(id),v=s.value;s.innerHTML='';db.ex.forEach(e=>{const o=document.createElement('option');o.value=e.n;o.textContent=e.n;s.appendChild(o)});if(v&&db.ex.some(e=>e.n===v))s.value=v}renderExList()}
 const exOf=n=>db.ex.find(e=>e.n===n)||{u:'kg'};
 const lastOf=n=>{const a=db.sets.filter(s=>s.x===n).sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:p.i-q.i);return a.length?a[a.length-1]:null};
+const animeOf=n=>ANIME.find(a=>a===n||n.includes(a)||a.includes(n));
 function onEx(){const n=$('ex').value,e=exOf(n),l=lastOf(n);$('wl').textContent='重量('+e.u+')';
  $('last').textContent=l?`前回 ${l.d}: ${l.w}${e.u} × ${l.r}回`:(e.w?`初期重量(申告): ${e.w}${e.u}`:'記録なし');
+ $('explain').style.display=animeOf(n)?'':'none';
  if(!$('w').value)$('w').value=l?l.w:(e.w??'');}
 $('ex').onchange=()=>{$('w').value='';$('r').value='';onEx()};
 $('same').onclick=()=>{const l=lastOf($('ex').value);if(l){$('w').value=l.w;$('r').value=l.r}};
-$('add').onclick=()=>{const w=parseFloat($('w').value),r=parseInt($('r').value);if(!(w>=0)||!(r>0)){alert('重量と回数を入力してください');return}
+$('explain').onclick=()=>showPage('help',animeOf($('ex').value));
+$('add').onclick=()=>{const w=parseFloat($('w').value),r=parseInt($('r').value);if(!$('ex').value){alert('種目がありません。設定タブで追加してください');return}if(!(w>=0)||!(r>0)){alert('重量と回数を入力してください');return}
  const n=Math.min(20,Math.max(1,parseInt($('ns').value)||1)),base=Date.now();
  for(let k=0;k<n;k++)db.sets.push({i:base+k,d:$('d').value,x:$('ex').value,w,r,p:parseFloat($('rpe').value)||null});
  if(save()){$('r').value='';$('ns').value=1;$('rpe').value='';renderToday();onEx()}};
@@ -103,43 +127,102 @@ function renderToday(){const d=$('d').value,a=db.sets.filter(s=>s.d===d);$('toda
  const by={};a.forEach(s=>(by[s.x]=by[s.x]||[]).push(s));
  for(const x in by){const u=exOf(x).u;const div=document.createElement('div');div.innerHTML=`<b>${x}</b>`;by[x].forEach((s,k)=>{const r=document.createElement('div');r.className='set';r.innerHTML=`<span>${k+1}セット目: ${s.w}${u} × ${s.r}回${s.p?' (RPE'+s.p+')':''}</span>`;const b=document.createElement('button');b.className='sm';b.textContent='削除';b.onclick=()=>{db.sets=db.sets.filter(t=>t.i!==s.i);save();renderToday()};r.appendChild(b);div.appendChild(r)});$('today').appendChild(div)}}
 $('d').onchange=renderToday;
-// グラフ
-function drawChart(cv,pts,ylabel,unit){const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);const cs=getComputedStyle(document.body),fg=cs.getPropertyValue('--mut'),ac=cs.getPropertyValue('--ac'),ln=cs.getPropertyValue('--line');
+// ---- 近似曲線 ----
+const DAY=86400000;
+function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];if(Math.abs(A[i][i])<1e-12)return null;for(let r=i+1;r<n;r++){const f=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}const x=new Array(n);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*x[c];x[i]=s/A[i][i]}return x}
+function polyfit(pts,deg){const t0=pts[0].t,xs=pts.map(p=>(p.t-t0)/DAY),ys=pts.map(p=>p.y),m=deg+1;
+ if(pts.length<m+1)return null;const A=Array.from({length:m},()=>new Array(m).fill(0)),b=new Array(m).fill(0);
+ const sc=Math.max(1,xs[xs.length-1]);const z=xs.map(x=>x/sc);
+ for(let i=0;i<z.length;i++){for(let r=0;r<m;r++){b[r]+=ys[i]*Math.pow(z[i],r);for(let c=0;c<m;c++)A[r][c]+=Math.pow(z[i],r+c)}}
+ const co=solve(A,b);if(!co)return null;const f=x=>co.reduce((s,c,k)=>s+c*Math.pow(x/sc,k),0);
+ const curve=[];const N=60,span=xs[xs.length-1];for(let k=0;k<=N;k++){const x=span*k/N;curve.push({t:t0+x*DAY,y:f(x)})}
+ return{curve,slope30:deg===1?co[1]/sc*30:null,f,sc,t0}}
+function movavg(pts,win){const out=[];let lo=0,sum=0;for(let i=0;i<pts.length;i++){sum+=pts[i].y;while(pts[i].t-pts[lo].t>=win*DAY){sum-=pts[lo].y;lo++}out.push({t:pts[i].t,y:sum/(i-lo+1)})}return out}
+function fitCurve(pts,mode,win){if(pts.length<2||mode==='none')return{};if(mode==='ma')return{curve:movavg(pts,win)};const r=polyfit(pts,mode==='lin'?1:2);return r||{}}
+// ---- グラフ ----
+function drawChart(cv,pts,curve,unit){const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);const cs=getComputedStyle(document.body),fg=cs.getPropertyValue('--mut'),ac=cs.getPropertyValue('--ac'),ln=cs.getPropertyValue('--line'),ok=cs.getPropertyValue('--ok');
  c.clearRect(0,0,W,H);c.font='11px sans-serif';c.fillStyle=fg;
  if(pts.length<1){c.fillText('データがありません',10,20);return}
- const L=40,R=10,T=14,B=26;const ys=pts.map(p=>p.y);let lo=Math.min(...ys),hi=Math.max(...ys);if(lo===hi){lo-=1;hi+=1}const pad=(hi-lo)*.1;lo-=pad;hi+=pad;
- const ts=pts.map(p=>Date.parse(p.d)),t0=Math.min(...ts),t1=Math.max(...ts);const X=t=>t1===t0?L+(W-L-R)/2:L+(t-t0)/(t1-t0)*(W-L-R),Y=y=>T+(hi-y)/(hi-lo)*(H-T-B);
+ const L=40,R=10,T=18,B=26;const all=pts.map(p=>p.y).concat(curve?curve.map(p=>p.y):[]);let lo=Math.min(...all),hi=Math.max(...all);if(lo===hi){lo-=1;hi+=1}const pad=(hi-lo)*.08;lo-=pad;hi+=pad;
+ const t0=Math.min(...pts.map(p=>p.t)),t1=Math.max(...pts.map(p=>p.t));const X=t=>t1===t0?L+(W-L-R)/2:L+(t-t0)/(t1-t0)*(W-L-R),Y=y=>T+(hi-y)/(hi-lo)*(H-T-B);
  c.strokeStyle=ln;c.lineWidth=1;for(let i=0;i<=4;i++){const y=lo+(hi-lo)*i/4,yy=Y(y);c.beginPath();c.moveTo(L,yy);c.lineTo(W-R,yy);c.stroke();c.fillText(y.toFixed(1),2,yy+4)}
- c.strokeStyle=ac;c.fillStyle=ac;c.lineWidth=2;c.beginPath();pts.forEach((p,i)=>{const x=X(Date.parse(p.d)),y=Y(p.y);i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();
- pts.forEach(p=>{c.beginPath();c.arc(X(Date.parse(p.d)),Y(p.y),3,0,7);c.fill()});
- c.fillStyle=fg;c.fillText(pts[0].d.slice(2),L,H-8);const e=pts[pts.length-1].d.slice(2);c.fillText(e,W-R-c.measureText(e).width,H-8);c.fillText(unit,W-R-24,12)}
+ const many=pts.length>60;
+ if(!many){c.strokeStyle=ac;c.lineWidth=1.5;c.beginPath();pts.forEach((p,i)=>{const x=X(p.t),y=Y(p.y);i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke()}
+ c.fillStyle=ac;c.globalAlpha=many?.45:1;pts.forEach(p=>{c.beginPath();c.arc(X(p.t),Y(p.y),many?2:3,0,7);c.fill()});c.globalAlpha=1;
+ if(curve&&curve.length){c.strokeStyle=ok;c.lineWidth=2.5;c.beginPath();curve.forEach((p,i)=>{const x=X(p.t),y=Y(p.y);i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke()}
+ const fd=t=>{const d=new Date(t);return String(d.getFullYear()).slice(2)+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ c.fillStyle=fg;c.fillText(fd(t0),L,H-8);const e=fd(t1);c.fillText(e,W-R-c.measureText(e).width,H-8);c.fillText(unit+(curve&&curve.length?'  ●測定値 ━近似曲線':'  ●測定値'),L,12)}
 function renderChart(){const n=$('cex').value,m=$('cmet').value,u=exOf(n).u;const by={};db.sets.filter(s=>s.x===n).forEach(s=>(by[s.d]=by[s.d]||[]).push(s));
- const pts=Object.keys(by).sort().map(d=>{const a=by[d];let y;if(m==='top')y=Math.max(...a.map(s=>s.w));else if(m==='vol')y=a.reduce((t,s)=>t+s.w*s.r,0);else y=Math.max(...a.map(s=>s.w*(1+s.r/30)));return{d,y}});
- drawChart($('cv'),pts,'',u);$('cnote').textContent=m==='e1rm'?'推定1RMはEpley式(重量×(1+回数/30))の概算で、実測ではありません。':'';
+ const pts=Object.keys(by).sort().map(d=>{const a=by[d];let y;if(m==='top')y=Math.max(...a.map(s=>s.w));else if(m==='vol')y=a.reduce((t,s)=>t+s.w*s.r,0);else y=Math.max(...a.map(s=>s.w*(1+s.r/30)));return{t:Date.parse(d),d,y}});
+ const f=fitCurve(pts,$('cfit').value);drawChart($('cv'),pts,f.curve,u);
+ $('cnote').textContent=(m==='e1rm'?'推定1RMはEpley式(重量×(1+回数/30))の概算で、実測ではありません。':'')+(f.slope30!=null?` 直線の傾き: 30日あたり ${f.slope30>=0?'+':''}${f.slope30.toFixed(2)}`:'');
  const h=$('hist');h.innerHTML='';Object.keys(by).sort().reverse().slice(0,10).forEach(d=>{const r=document.createElement('div');r.className='set';r.innerHTML=`<span>${d}</span><span>${by[d].map(s=>s.w+'×'+s.r).join(' , ')}</span>`;h.appendChild(r)});if(!pts.length)h.innerHTML='<div class="mut">記録なし</div>'}
-$('cex').onchange=renderChart;$('cmet').onchange=renderChart;
-// 身体
-function renderBody(){const k=$('bmet').value,b=[...db.body].sort((p,q)=>p.d<q.d?-1:1);drawChart($('bcv'),b.filter(x=>x[k]!=null).map(x=>({d:x.d,y:x[k]})),'',k==='f'?'%':'kg');
- $('blist').innerHTML='<table><tr><th>日付</th><th>体重</th><th>骨格筋</th><th>体脂肪率</th><th></th></tr>'+[...b].reverse().map(x=>`<tr><td>${x.d}</td><td>${x.w??'-'}</td><td>${x.m??'-'}</td><td>${x.f??'-'}</td><td><button class="sm" data-del="${x.d}">削除</button></td></tr>`).join('')+'</table>';
- document.querySelectorAll('[data-del]').forEach(bt=>bt.onclick=()=>{db.body=db.body.filter(x=>x.d!==bt.dataset.del);save();renderBody()})}
-$('bmet').onchange=renderBody;
+$('cex').onchange=renderChart;$('cmet').onchange=renderChart;$('cfit').onchange=renderChart;
+// ---- 身体 ----
+let bshow=15;
+const lbm=x=>x.w!=null&&x.f!=null?x.w*(1-x.f/100):null;
+const bval=(x,k)=>k==='l'?lbm(x):k==='i'?(lbm(x)==null?null:lbm(x)/(HEIGHT*HEIGHT)):x[k];
+function renderBody(){const k=$('bmet').value,b=[...db.body].sort((p,q)=>p.d<q.d?-1:1);const rg=parseInt($('brange').value);
+ const cut=rg?Date.now()-rg*DAY:0;let pts=b.map(x=>({t:Date.parse(x.d),d:x.d,y:bval(x,k)})).filter(p=>p.y!=null&&!isNaN(p.t)&&p.t>=cut);
+ const mode=$('bfit').value;$('bwwrap').style.display=mode==='ma'?'':'none';const win=Math.max(2,parseInt($('bwin').value)||10);
+ const f=fitCurve(pts,mode,win);drawChart($('bcv'),pts,f.curve,{w:'kg',m:'kg',f:'%',l:'kg',i:''}[k]);
+ let note='測定値はばらつくため、近似曲線で傾向を見ます。';
+ if(mode==='lin'&&f.slope30!=null)note+=` 直線の傾き: 30日あたり ${f.slope30>=0?'+':''}${f.slope30.toFixed(2)}`;
+ if(mode==='ma')note+=` 移動平均は直近${win}日の平均です。`;
+ $('bnote').textContent=note+(pts.length?` (${pts.length}点)`:'');
+ const rows=[...b].reverse().slice(0,bshow);
+ $('blist').innerHTML='<table><tr><th>日付</th><th>体重</th><th>骨格筋</th><th>体脂肪率</th><th></th></tr>'+rows.map(x=>`<tr><td>${x.d}</td><td>${x.w??'-'}</td><td>${x.m??'-'}</td><td>${x.f??'-'}</td><td><button class="sm" data-del="${x.d}">削除</button></td></tr>`).join('')+'</table>';
+ $('bmore').style.display=b.length>bshow?'':'none';
+ document.querySelectorAll('[data-del]').forEach(bt=>bt.onclick=()=>{if(confirm(bt.dataset.del+' の記録を削除しますか?')){db.body=db.body.filter(x=>x.d!==bt.dataset.del);save();renderBody()}})}
+['bmet','brange','bfit'].forEach(i=>$(i).onchange=renderBody);$('bwin').oninput=renderBody;
+$('bmore').onclick=()=>{bshow+=30;renderBody()};
 $('badd').onclick=()=>{const o={d:$('bd').value,w:parseFloat($('bw').value)||null,m:parseFloat($('bm').value)||null,f:parseFloat($('bf').value)||null};if(!o.d||(o.w==null&&o.m==null&&o.f==null)){alert('日付と、少なくとも1項目を入力してください');return}
- const i=db.body.findIndex(x=>x.d===o.d);if(i>=0)db.body[i]={...db.body[i],...Object.fromEntries(Object.entries(o).filter(([k,v])=>v!=null))};else db.body.push(o);save();renderBody();['bw','bm','bf'].forEach(x=>$(x).value='')};
+ mergeBody(o);save();renderBody();['bw','bm','bf'].forEach(x=>$(x).value='')};
+function mergeBody(o){const i=db.body.findIndex(x=>x.d===o.d);if(i>=0)db.body[i]={...db.body[i],...Object.fromEntries(Object.entries(o).filter(([k,v])=>v!=null))};else db.body.push(o)}
+// ---- 取り込み(CSV / xlsx) ----
 function parseCSV(t){const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','||c=='\t'){r.push(f);f=''}else if(c=='\n'){r.push(f);rows.push(r);r=[];f=''}else if(c!='\r')f+=c}if(f||r.length){r.push(f);rows.push(r)}return rows}
-$('bcsv').onchange=async e=>{const f=e.target.files[0];if(!f)return;let t=await f.text();t=t.replace(/^﻿/,'');const rows=parseCSV(t).filter(r=>r.some(x=>x.trim()));if(rows.length<2){alert('行がありません');return}
- const h=rows[0].map(x=>x.trim().toLowerCase());const idx=(re)=>h.findIndex(x=>re.test(x));const id=idx(/日付|日時|date|time/),iw=idx(/^体重|weight/),im=idx(/骨格筋|skeletal|smm|muscle/),ifat=idx(/体脂肪率|body ?fat|pbf|percent/);
- if(id<0||(iw<0&&im<0&&ifat<0)){alert('列名を認識できません。日付, 体重, 骨格筋量, 体脂肪率 の見出しが必要です。');return}
- let n=0,bad=0;rows.slice(1).forEach(r=>{const dm=(r[id]||'').match(/(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})/);if(!dm){bad++;return}const d=`${dm[1]}-${dm[2].padStart(2,'0')}-${dm[3].padStart(2,'0')}`;const v=i=>i<0?null:(parseFloat(r[i])||null);const o={d,w:v(iw),m:v(im),f:v(ifat)};const k=db.body.findIndex(x=>x.d===d);if(k>=0)db.body[k]={...db.body[k],...Object.fromEntries(Object.entries(o).filter(([a,b])=>b!=null))};else db.body.push(o);n++});
- save();renderBody();alert(`${n}行を取り込みました(日付を読めない行: ${bad})`);e.target.value=''};
-// 設定
+async function inflateRaw(u8){const s=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return new Uint8Array(await new Response(s).arrayBuffer())}
+async function unzip(buf){const dv=new DataView(buf),u8=new Uint8Array(buf),td=new TextDecoder();let e=-1;for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-70000);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}if(e<0)throw new Error('zip');
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={};
+ for(let k=0;k<n;k++){if(dv.getUint32(p,true)!==0x02014b50)break;const meth=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);files[td.decode(u8.subarray(p+46,p+46+nl))]={meth,cs,lo};p+=46+nl+el+cl}
+ return{names:Object.keys(files),async get(name){const f=files[name];if(!f)return null;const ln=dv.getUint16(f.lo+26,true),le=dv.getUint16(f.lo+28,true),s=f.lo+30+ln+le,d=u8.subarray(s,s+f.cs);return td.decode(f.meth===0?d:await inflateRaw(d))}}}
+const colIdx=r=>{let n=0;for(const ch of r.replace(/[0-9]/g,''))n=n*26+ch.charCodeAt(0)-64;return n-1};
+async function xlsxSheets(buf){const z=await unzip(buf);let ss=[];const sx=await z.get('xl/sharedStrings.xml');if(sx){const dx=new DOMParser().parseFromString(sx,'application/xml');ss=[...dx.getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join(''))}
+ const out=[];for(const nm of z.names.filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort()){const dx=new DOMParser().parseFromString(await z.get(nm),'application/xml');const rows=[];
+  for(const row of dx.getElementsByTagName('row')){const arr=[];for(const c of row.getElementsByTagName('c')){const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0],i=colIdx(c.getAttribute('r'));let val=null;
+   if(t==='s'&&v)val=ss[+v.textContent];else if(t==='inlineStr')val=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('');else if(t==='str'&&v)val=v.textContent;else if(v&&v.textContent!=='')val=parseFloat(v.textContent);arr[i]=val}
+   rows[parseInt(row.getAttribute('r'))-1]=arr}
+  out.push(Array.from(rows,r=>r||[]))}return out}
+function dateOf(v){if(v==null||v==='')return null;if(typeof v==='number'){if(v>20000&&v<80000)return new Date(Date.UTC(1899,11,30)+Math.round(v)*DAY).toISOString().slice(0,10);return null}
+ const m=String(v).match(/(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})/);return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:null}
+function importRows(rows){let hi=-1,cols;for(let i=0;i<Math.min(rows.length,30);i++){const h=(rows[i]||[]).map(x=>String(x??'').trim().toLowerCase());const idx=re=>h.findIndex(x=>re.test(x));const c={d:idx(/^日付|^日時|^date/),w:idx(/^体重|^weight/),m:idx(/骨格筋|skeletal|smm/),f:idx(/体脂肪率|body ?fat|pbf/)};if(c.d>=0&&(c.w>=0||c.m>=0||c.f>=0)){hi=i;cols=c;break}}
+ if(hi<0)return null;let n=0,bad=0;const num=v=>{const x=typeof v==='number'?v:parseFloat(v);return isFinite(x)?x:null};
+ for(const r of rows.slice(hi+1)){if(!r||!r.some(x=>x!=null&&x!==''))continue;const d=dateOf(r[cols.d]);if(!d){bad++;continue}const o={d,w:cols.w<0?null:num(r[cols.w]),m:cols.m<0?null:num(r[cols.m]),f:cols.f<0?null:num(r[cols.f])};if(o.w==null&&o.m==null&&o.f==null)continue;mergeBody(o);n++}
+ return{n,bad}}
+$('bcsv').onchange=async e=>{const f=e.target.files[0];if(!f)return;let res=null,err='';
+ try{if(/\.xlsx$/i.test(f.name)){if(typeof DecompressionStream==='undefined')throw new Error('このブラウザはxlsxの読み取りに未対応です。CSVにして取り込んでください');for(const rows of await xlsxSheets(await f.arrayBuffer())){res=importRows(rows);if(res)break}}
+  else{res=importRows(parseCSV((await f.text()).replace(/^﻿/,'')))}}catch(x){err=x.message||''}
+ if(!res){alert('取り込めませんでした。'+(err?err:'見出し行(日付, 体重, 骨格筋量, 体脂肪率)が見つかりません。'));}
+ else{save();renderBody();alert(`${res.n}件を取り込みました(日付を読めない行: ${res.bad})`)}e.target.value=''};
+$('bexp').onclick=()=>dl('kintore-body-'+today()+'.csv','﻿日付,体重,骨格筋量,体脂肪率\n'+[...db.body].sort((a,b)=>a.d<b.d?-1:1).map(x=>[x.d,x.w??'',x.m??'',x.f??''].join(',')).join('\n'),'text/csv');
+// ---- 設定 ----
 const dl=(name,text,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+function renderExList(){const box=$('exlist');box.innerHTML='';db.ex.forEach((e,i)=>{const cnt=db.sets.filter(s=>s.x===e.n).length;const r=document.createElement('div');r.className='set';r.innerHTML=`<span>${e.n} <span class="mut">(${e.u}${cnt?'、記録'+cnt+'件':''})</span></span>`;const w=document.createElement('span');
+  const rn=document.createElement('button');rn.className='sm';rn.textContent='名前変更';rn.onclick=()=>{const nn=(prompt('新しい名前',e.n)||'').trim();if(!nn||nn===e.n)return;if(db.ex.some(x=>x.n===nn)){alert('同じ名前の種目があります');return}db.sets.forEach(s=>{if(s.x===e.n)s.x=nn});e.n=nn;save();fillEx();onEx()};
+  const del=document.createElement('button');del.className='sm';del.textContent='削除';del.style.marginLeft='6px';del.onclick=()=>{const msg=cnt?`「${e.n}」と、その記録${cnt}件をすべて削除します。元に戻せません。よろしいですか?`:`「${e.n}」を削除しますか?`;if(!confirm(msg))return;db.ex.splice(i,1);db.sets=db.sets.filter(s=>s.x!==e.n);save();fillEx();onEx();renderToday()};
+  w.appendChild(rn);w.appendChild(del);r.appendChild(w);box.appendChild(r)})}
+$('nadd').onclick=()=>{const n=$('nex').value.trim();if(!n)return;if(db.ex.some(e=>e.n===n)){alert('同じ名前の種目があります');return}db.ex.push({n,w:parseFloat($('nw').value)||null,u:$('nu').value});save();fillEx();onEx();$('nex').value='';$('nw').value=''};
+$('nprop').onclick=()=>{let k=0;PROP.forEach(n=>{if(!db.ex.some(e=>e.n===n)){db.ex.push({n,w:null,u:'kg'});k++}});save();fillEx();alert(k?k+'種目を追加しました':'追加する種目はありません(すべて登録済み)')};
 $('exj').onclick=()=>dl('kintore-backup-'+today()+'.json',JSON.stringify(db),'application/json');
-$('exc').onclick=()=>dl('kintore-sets-'+today()+'.csv','﻿日付,種目,重量,単位,回数,RPE\n'+db.sets.sort((a,b)=>a.d<b.d?-1:1).map(s=>[s.d,s.x,s.w,exOf(s.x).u,s.r,s.p||''].join(',')).join('\n'),'text/csv');
+$('exc').onclick=()=>dl('kintore-sets-'+today()+'.csv','﻿日付,種目,重量,単位,回数,RPE\n'+[...db.sets].sort((a,b)=>a.d<b.d?-1:1).map(s=>[s.d,s.x,s.w,exOf(s.x).u,s.r,s.p||''].join(',')).join('\n'),'text/csv');
 $('imj').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.ex||!j.sets||!j.body)throw 0;if(confirm('現在のデータを置き換えます。よろしいですか?')){db=j;save();fillEx();onEx();renderToday();renderChart();renderBody()}}catch(x){alert('読み込めない形式です')}e.target.value=''};
-$('nadd').onclick=()=>{const n=$('nex').value.trim();if(!n||db.ex.some(e=>e.n===n))return;db.ex.push({n,w:parseFloat($('nw').value)||null,u:$('nu').value});save();fillEx();$('nex').value='';alert('追加しました')};
 $('wipe').onclick=()=>{if(confirm('全データを削除します。元に戻せません。')&&confirm('本当に削除しますか?')){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}};
-// ナビ
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','true');['log','chart','body','set'].forEach(p=>$('p-'+p).classList.toggle('hide',p!==b.dataset.p));if(b.dataset.p==='chart')renderChart();if(b.dataset.p==='body')renderBody()});
+// ---- ナビ ----
+const PAGES=['log','chart','body','help','set'];
+function showPage(p,anime){document.querySelectorAll('nav button').forEach(x=>{x.removeAttribute('aria-current');if(x.dataset.p===p)x.setAttribute('aria-current','true')});PAGES.forEach(q=>$('p-'+q).classList.toggle('hide',q!==p));
+ if(p==='chart')renderChart();if(p==='body')renderBody();
+ if(p==='help'){const af=$('af');const src='anime.html'+(anime?'#'+encodeURIComponent(anime):'');if(!af.getAttribute('src'))af.src=src;else if(anime){af.contentWindow.location.hash=encodeURIComponent(anime)}}}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.p));
 fillEx();onEx();renderToday();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
