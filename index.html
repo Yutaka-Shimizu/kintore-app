@@ -40,8 +40,10 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{border-bottom:1
   <label>種目</label><select id="ex"></select>
   <div class="mut" id="last"></div>
   <div class="row"><div><label id="wl">重量(kg)</label><input type="number" id="w" inputmode="decimal" step="0.5"></div>
-  <div><label>回数</label><input type="number" id="r" inputmode="numeric" step="1"></div>
+  <div><label>回数</label><input type="number" id="r" inputmode="numeric" step="1"></div></div>
+  <div class="row"><div><label>セット数(同じ重量・回数)</label><input type="number" id="ns" inputmode="numeric" min="1" max="20" step="1" value="1"></div>
   <div><label>RPE(任意)</label><input type="number" id="rpe" inputmode="decimal" min="5" max="10" step="0.5"></div></div>
+  <div class="mut" style="margin-top:6px">RPE=終わった時点の余力。10=限界(もう1回もできない)、9=あと1回できた、8=あと2回、7=あと3回。迷ったら空欄で構いません。セット数を2以上にすると、同じ値のセットをまとめて記録します。回数が違うセットは1セットずつ追加してください。</div>
   <button class="pri" id="add">セット追加</button>
   <button id="same" style="margin-top:8px">前回と同じ値を入力</button>
  </div>
@@ -94,7 +96,9 @@ function onEx(){const n=$('ex').value,e=exOf(n),l=lastOf(n);$('wl').textContent=
 $('ex').onchange=()=>{$('w').value='';$('r').value='';onEx()};
 $('same').onclick=()=>{const l=lastOf($('ex').value);if(l){$('w').value=l.w;$('r').value=l.r}};
 $('add').onclick=()=>{const w=parseFloat($('w').value),r=parseInt($('r').value);if(!(w>=0)||!(r>0)){alert('重量と回数を入力してください');return}
- db.sets.push({i:Date.now(),d:$('d').value,x:$('ex').value,w,r,p:parseFloat($('rpe').value)||null});if(save()){$('r').value='';renderToday();onEx()}};
+ const n=Math.min(20,Math.max(1,parseInt($('ns').value)||1)),base=Date.now();
+ for(let k=0;k<n;k++)db.sets.push({i:base+k,d:$('d').value,x:$('ex').value,w,r,p:parseFloat($('rpe').value)||null});
+ if(save()){$('r').value='';$('ns').value=1;$('rpe').value='';renderToday();onEx()}};
 function renderToday(){const d=$('d').value,a=db.sets.filter(s=>s.d===d);$('today').innerHTML=a.length?'':'<div class="mut">まだありません</div>';
  const by={};a.forEach(s=>(by[s.x]=by[s.x]||[]).push(s));
  for(const x in by){const u=exOf(x).u;const div=document.createElement('div');div.innerHTML=`<b>${x}</b>`;by[x].forEach((s,k)=>{const r=document.createElement('div');r.className='set';r.innerHTML=`<span>${k+1}セット目: ${s.w}${u} × ${s.r}回${s.p?' (RPE'+s.p+')':''}</span>`;const b=document.createElement('button');b.className='sm';b.textContent='削除';b.onclick=()=>{db.sets=db.sets.filter(t=>t.i!==s.i);save();renderToday()};r.appendChild(b);div.appendChild(r)});$('today').appendChild(div)}}
