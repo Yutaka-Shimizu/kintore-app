@@ -21,6 +21,20 @@ svg{width:100%;height:auto;display:block;background:var(--bg);border-radius:8px}
 .phase{font-weight:bold;color:var(--ac);min-height:1.6em}
 h2{font-size:1.1rem;margin:0 0 6px}dl{margin:0}dt{font-weight:bold;margin-top:8px;color:var(--ac)}dd{margin:0}
 .tag{font-size:.75rem;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--mut)}
+:root{--pri:#c0392b;--sec:#d99a1e;--sil:#eef1f4;--mus:#d9c3bd}
+@media (prefers-color-scheme:dark){:root{--pri:#ff7a6e;--sec:#e8b84a;--sil:#1c2a35;--mus:#5a4a46}}
+.sil{fill:var(--sil);stroke:var(--line);stroke-width:1;stroke-linejoin:round}
+.m path.sh{fill:var(--mus);fill-opacity:.35;stroke:var(--mut);stroke-width:.6;cursor:pointer}
+.m .fb{stroke:var(--mut);stroke-width:.55;opacity:.7;fill:none;pointer-events:none}
+.m.deep path.sh{stroke-dasharray:3 2}
+.m.pri path.sh{fill:var(--pri);fill-opacity:.5;stroke:var(--pri);stroke-width:1}
+.m.pri .fb{stroke:var(--pri);stroke-width:.8;opacity:1}
+.m.sec path.sh{fill:var(--sec);fill-opacity:.4;stroke:var(--sec);stroke-width:1}
+.m.sec .fb{stroke:var(--sec);stroke-width:.7;opacity:1}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;margin:8px 0}
+.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.md{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.9rem;background:var(--bg)}
+.vl{font-size:9px;fill:var(--mut);text-anchor:middle}
 </style>
 </head>
 <body>
@@ -31,6 +45,11 @@ h2{font-size:1.1rem;margin:0 0 6px}dl{margin:0}dt{font-weight:bold;margin-top:8p
 <div class="card"><svg id="stage" viewBox="0 0 320 220" role="img" aria-label="種目の動作アニメーション"></svg>
 <div class="ctl"><button id="play">一時停止</button><label>速さ <input type="range" id="spd" min="0.4" max="2" step="0.1" value="1"></label><span class="phase" id="phase"></span></div></div>
 <div class="card" id="info"></div>
+<div class="card"><h2>解剖図:使う筋肉と繊維の向き</h2>
+<svg id="anat" viewBox="0 0 320 306" role="img" aria-label="筋肉の位置と筋繊維の走行を示す模式図(前面と背面)"></svg>
+<div class="lg" id="legend"></div>
+<div class="md" id="mdetail">図の筋肉をタップすると、名称・繊維の走行・作用が表示されます。</div>
+<p class="sub" style="margin:8px 0 0">細い線が筋繊維の走る向きです。点線の輪郭は深層の筋(体表からは僧帽筋・広背筋の下)です。図は<b>簡略化した模式図</b>で、実際の形・大きさ・比率とは異なります。付着部や走行は一般的な解剖学の標準的な記載にもとづく概略で、個別の文献との照合は行っていません。強調する筋は代表的なもので、実際には他の筋も働きます。</p></div>
 </main>
 <script>
 // 姿勢: H頭 S肩 P腰 E肘 W手 K膝 A足首 K2/A2=反対側の脚(省略時はK/Aと同じ)
@@ -60,6 +79,13 @@ const EX=[
  pt:"胸を張り、手ではなく肘を引く意識。体を後ろに倒しすぎない。",
  fish:"キャストの引き込み・リーリングの土台となる背中の筋力(推論)。",
  cau:"反動を使わない。バーを首の後ろに下ろさない(胸の前へ)。"},
+{n:"チンニング",grp:"Pull(火)",imp:"none",scene:floor+'<line x1="130" y1="22" x2="214" y2="22" stroke="var(--eq)" stroke-width="5" stroke-linecap="round"/><line x1="130" y1="22" x2="130" y2="200" stroke="var(--eq)" opacity=".25" stroke-width="3"/><line x1="214" y1="22" x2="214" y2="200" stroke="var(--eq)" opacity=".25" stroke-width="3"/>',
+ a:P([148,58],[150,78],[150,132],[166,50],[170,22],[152,164],[140,190]),
+ b:P([148,30],[150,58],[150,112],[168,44],[170,22],[152,144],[140,170]),
+ ph:["体を引き上げる(あごがバーの高さ付近まで)","下ろす(2〜3秒、肘を伸ばし切る手前まで)"],
+ pt:"肩をすくめず、胸を張って肘を体の横〜やや前へ引き下ろす。反動(キッピング)を使わない。上がれない場合はアシスト付きマシンや、ラットプルダウンで代用。",
+ fish:"引き込む背中の筋力と握力(推論)。体重を扱うため、ラットプルダウンより全身の安定性が必要。",
+ cau:"肩に痛みや引っかかりがあれば中止。ぶら下がる開始位置で肩をすくめない。腰を反らして振らない。"},
 {n:"シーテッドロー",grp:"Pull(火)",imp:"cable",scene:floor+bench(95,140,150)+'<rect x="225" y="140" width="8" height="60" fill="var(--eq)" opacity=".4"/>',
  anchor:[280,140],
  a:P([124,76],[120,100],[115,148],[165,122],[210,140],[170,135],[215,170]),
@@ -120,6 +146,13 @@ const EX=[
  pt:"左右均等の重さを持ち、肩をすくめず姿勢を保って歩く。20〜30秒×3〜4。",
  fish:"握力と体幹の持久(推論)。長時間のロッド保持と立ち続ける力。",
  cau:"重すぎると腰の負担が増す。握力が落ちたら止める。"},
+{n:"アブローラー",grp:"体幹",imp:"wheel",scene:floor,
+ a:P([146,88],[138,108],[124,150],[150,148],[160,188],[120,196],[80,196]),
+ b:P([238,158],[220,164],[165,180],[240,178],[262,190],[120,196],[80,196]),
+ ph:["前へ転がす(体を一直線に、腰を反らさない)","手前へ戻す(お腹で引き寄せる)"],
+ pt:"膝をマットに着け、お腹を軽く丸める(骨盤を後ろに傾ける)意識で、腰が反らない範囲だけ転がす。最初は小さな可動域から。呼吸を止めない。",
+ fish:"体幹の安定(推論)。キャスト時に体が反らず軸を保つ土台。",
+ cau:"腰を痛めやすい種目。腰が反る・お尻が落ちる手前で止める。腰に違和感があれば中止し、プランクで代用。初めは壁の近くや浅い範囲から。"},
 {n:"プランク(保持)",grp:"体幹",imp:"none",scene:floor,
  a:P([68,142],[90,142],[150,156],[92,186],[122,190],[200,174],[252,190]),
  b:P([68,140],[90,140],[150,150],[92,186],[122,190],[200,170],[252,190]),
@@ -128,12 +161,95 @@ const EX=[
  fish:"体幹の安定(推論)。サイドプランクで横方向の安定を追加(同様の姿勢)。",
  cau:"腰が反ったら即中止。回数ではなく姿勢の質を重視。"}
 ];
+// ===== 解剖図(左半身の座標で定義し、右半身は左右反転して描く。1人分は幅150) =====
+const MU={
+ pec:{n:"大胸筋",f:"鎖骨・胸骨・肋軟骨から脇の前(上腕骨)へ扇状に収束。上部線維は斜め下外へ、中部は水平、下部は斜め上外へ走る。",a:"肩の水平内転・屈曲・内旋"},
+ dA:{n:"三角筋(前部)",f:"鎖骨の外側から上腕外側の付着部へ、縦〜やや斜めに収束。",a:"肩の屈曲・水平内転(中部=外転、後部=水平外転・伸展)"},
+ dP:{n:"三角筋(後部)",f:"肩甲棘から上腕外側へ、斜め下外へ収束。",a:"肩の水平外転・伸展"},
+ biceps:{n:"上腕二頭筋",f:"肩甲骨から前腕(橈骨)へ、上腕の前面を縦に走る。",a:"肘の屈曲、前腕の回外"},
+ triceps:{n:"上腕三頭筋",f:"肩甲骨・上腕骨後面から肘(肘頭)へ、上腕の後面を縦に走る。",a:"肘の伸展"},
+ fore:{n:"前腕の筋群",f:"肘付近から手首・指へ、前腕に沿って縦に走る(掌側=屈筋群、甲側=伸筋群)。",a:"握る・手首を安定させる"},
+ rect:{n:"腹直筋",f:"恥骨から胸骨下部・肋軟骨へ縦に走り、腱画で区切られる。",a:"体幹の前屈、骨盤の後傾(反りを抑える)"},
+ obl:{n:"外腹斜筋",f:"下位肋骨から骨盤・腹部中央へ、外上方→内下方(『ポケットに手を入れる向き』)に走る。",a:"体幹の回旋・側屈・前屈。反対側の内腹斜筋(深層・未図示)と協働"},
+ quad:{n:"大腿四頭筋",f:"骨盤・大腿骨から膝蓋骨へ向かって、大腿前面を縦に走り膝へ収束。",a:"膝の伸展(大腿直筋は股関節の屈曲も)"},
+ trap:{n:"僧帽筋",f:"後頭部〜胸椎から鎖骨・肩甲骨へ。上部は斜め下外へ、中部はほぼ水平、下部は斜め上外へ走り、肩甲骨に収束。",a:"肩甲骨の挙上(上部)・内転(中部)・下制(下部)"},
+ rhomb:{n:"菱形筋(深層)",f:"下位頸椎・上位胸椎から肩甲骨の内側縁へ、斜め下外方向に走る(僧帽筋の下)。",a:"肩甲骨の内転・下方回旋"},
+ infra:{n:"棘下筋・小円筋",f:"肩甲骨の後面から上腕骨の外側(大結節)へ、ほぼ水平に走る。",a:"肩の外旋(肩の安定)"},
+ lat:{n:"広背筋",f:"下位胸椎・腰椎・骨盤から脇の下の上腕骨へ、上外側へ向かって収束。下部線維ほど縦に近い。",a:"肩の伸展・内転・内旋(引き下ろす・引き寄せる)"},
+ erector:{n:"脊柱起立筋(深層)",f:"骨盤・仙骨から肋骨・脊柱へ、背骨の両脇を縦に走る。",a:"背骨を伸ばす・姿勢を保持(等尺性で働く場面が多い)"},
+ glute:{n:"大殿筋",f:"仙骨・腸骨から大腿骨の後外側へ、内上方→外下方に斜めに走る。",a:"股関節の伸展・外旋"},
+ glutMed:{n:"中殿筋",f:"腸骨の外面から大腿骨の大転子へ、扇状に収束。",a:"股関節の外転。片脚立ちで骨盤を水平に保つ"},
+ ham:{n:"ハムストリングス",f:"坐骨から膝の下へ、大腿後面を縦に走る。",a:"股関節の伸展、膝の屈曲"},
+ calf:{n:"ふくらはぎ(腓腹筋)",f:"大腿骨の下端からアキレス腱へ、縦に収束。",a:"足首の底屈(つま先立ち)、膝の屈曲補助"}
+};
+// fib: par=平行線(d=向き), fan=中心cから基線base上の点へ放射
+const SH={
+ f:{order:['obl','rect','pec','dA','biceps','fore','quad'],
+  pec:{p:[[74,54],[56,54],[44,58],[37,66],[39,78],[50,90],[62,95],[74,93]],fib:{t:'fan',c:[37,72],base:[[74,52],[74,96]]}},
+  dA:{p:[[46,46],[34,50],[25,60],[22,72],[25,82],[33,80],[39,66],[45,54]],fib:{t:'fan',c:[24,86],base:[[47,45],[28,52]]}},
+  biceps:{p:[[27,80],[35,84],[30,106],[27,112],[19,110],[21,92]],fib:{t:'par',d:[-.22,1]}},
+  fore:{p:[[19,118],[28,118],[24,146],[19,164],[12,163],[13,140]],fib:{t:'par',d:[-.25,1]}},
+  rect:{p:[[75,96],[64,96],[62,112],[62,134],[64,152],[75,154]],fib:{t:'par',d:[0,1]},ex:[[[62,109],[75,109]],[[62,122],[75,122]],[[62,136],[75,136]]]},
+  obl:{p:[[62,96],[50,92],[46,112],[47,138],[52,152],[62,152]],fib:{t:'par',d:[1,1]}},
+  quad:{p:[[45,190],[73,190],[72,226],[66,242],[56,246],[48,236],[44,214]],fib:{t:'fan',c:[58,248],base:[[44,190],[74,190]]}}},
+ b:{order:['lat','erector','trap','rhomb','infra','triceps','dP','fore','glute','glutMed','ham','calf'],
+  lat:{p:[[37,82],[50,88],[62,100],[66,114],[66,152],[52,152],[46,122],[40,98]],fib:{t:'fan',c:[37,82],base:[[58,96],[66,114],[66,152],[52,152]]}},
+  erector:{p:[[75,124],[67,124],[66,150],[67,174],[75,176]],deep:1,fib:{t:'par',d:[0,1]}},
+  trap:{p:[[75,32],[62,38],[48,45],[33,53],[40,62],[52,68],[58,92],[75,124]],fib:{t:'fan',c:[38,58],base:[[75,32],[75,124]]}},
+  rhomb:{p:[[74,58],[62,60],[54,66],[52,80],[54,94],[66,98],[74,100]],deep:1,fib:{t:'par',d:[-1,.9]}},
+  infra:{p:[[51,66],[38,66],[34,76],[38,88],[48,92],[53,82]],fib:{t:'par',d:[-1,-.25]}},
+  triceps:{p:[[26,68],[35,72],[31,98],[28,110],[19,110],[20,88]],fib:{t:'par',d:[-.2,1]}},
+  dP:{p:[[38,52],[28,55],[22,64],[21,76],[26,82],[33,80],[37,68],[40,58]],fib:{t:'fan',c:[23,86],base:[[42,58],[30,54]]}},
+  fore:{p:[[19,118],[28,118],[24,146],[19,164],[12,163],[13,140]],fib:{t:'par',d:[-.25,1]}},
+  glute:{p:[[75,172],[56,172],[46,182],[43,196],[48,208],[62,214],[75,210]],fib:{t:'par',d:[-1,.55]}},
+  glutMed:{p:[[66,164],[52,166],[44,176],[46,186],[56,180],[66,174]],fib:{t:'fan',c:[42,192],base:[[66,166],[52,166]]}},
+  ham:{p:[[48,214],[73,214],[71,236],[66,246],[56,248],[49,240]],fib:{t:'fan',c:[58,250],base:[[48,213],[73,213]]}},
+  calf:{p:[[47,252],[68,252],[66,268],[58,282],[50,272]],fib:{t:'fan',c:[57,286],base:[[47,251],[68,251]]}}}
+};
+const BODY="M69,36 L50,45 L33,53 L36,80 L48,150 L46,182 L43,240 L46,250 L45,270 L49,294 L69,294 L70,252 L72,240 L73,190 L75,184 L75,36 Z";
+const ARM="M34,54 L22,62 L13,112 L7,164 L5,188 L16,190 L20,166 L28,114 L37,82 Z";
+const ANA={
+"ダンベルプレス":{p:['pec','dA'],s:['triceps'],fib:"大胸筋は胸骨・鎖骨側から脇の前(上腕骨)へ扇状に集まります。押す向き(上腕を体の前で内側へ寄せる)が線維の収束方向に沿うため、最後に両手を胸の前へ寄せる意識で収縮させやすくなります。ベンチを少し傾けると鎖骨側(上部)線維の関与が増えると一般に説明されますが、研究結果は一致しておらず個人差があります(未確認)。肩を守るため、肩甲骨は寄せて下げたまま行います。"},
+"ショルダープレス":{p:['dA'],s:['triceps','trap'],fib:"三角筋は前部・中部・後部で繊維の向きと付着が違い、頭上へ押す動きでは主に前部〜中部が働きます(図は前部。中部は肩の外側)。上腕三頭筋が肘を伸ばし、僧帽筋が肩甲骨を上向きに回して肩の動きを支えます。肩が詰まる感じがあれば、肘をやや体の前に出した面で押します。"},
+"ラットプルダウン":{p:['lat'],s:['biceps','rhomb','trap'],fib:"広背筋は腰・骨盤・下位胸椎から脇の下の上腕骨へ、上外側に向かって収束します。腕を体の側方〜やや前から、肘を下・後ろへ引き下ろす向きが線維の走行に沿います。「手ではなく肘を引く」意識は、上腕二頭筋より背中に刺激を集めやすくする狙いです。胸を張って肩をすくめないと、僧帽筋(下部)と菱形筋が肩甲骨を安定させます。"},
+"チンニング":{p:['lat','biceps'],s:['rhomb','trap','dP','fore'],fib:"広背筋は腰・骨盤から脇の下の上腕骨へ上外側に収束し、ぶら下がった状態から体を引き上げる(肩の伸展・内転)向きに働きます。上腕二頭筋は肘を曲げ、特に手のひらを自分に向ける握り(チンアップ)で関与が増えるとされます(傾向)。菱形筋・僧帽筋(下部)は肩甲骨を下げて寄せ、肩を安定させます。前腕の筋群は握力を支えます。引き上げる時に肩をすくめると僧帽筋上部が優位になり、肩を詰めやすくなります。"},
+"アブローラー":{p:['rect','obl'],s:['lat','dA','erector'],fib:"腹直筋は縦に走り、ローラーを前へ転がす間、骨盤が前に倒れて腰が反るのを抑えます。外腹斜筋(斜め)は体幹のねじれ・たわみを抑えます。広背筋と三角筋(前部)は、腕が前へ伸びる(肩の屈曲)のを引き戻す側で働きます。筋の長さがあまり変わらない負荷が長く続くため、腰が反る(脊柱起立筋が縮み、腹筋が負ける)前に止めます。"},
+"シーテッドロー":{p:['rhomb','trap','lat'],s:['dP','biceps','erector'],fib:"菱形筋は背骨から肩甲骨の内側縁へ斜め下外向きに、中部僧帽筋はほぼ水平に走り、どちらも肩甲骨を背骨へ寄せます。引き切りで肩甲骨を寄せると、これらの線維が縮みます。肘を体側に沿わせると広背筋、肘をやや外へ開くと菱形筋・中部僧帽筋・後部三角筋の関与が増えるとされます(傾向、個人差あり)。脊柱起立筋は背中を丸めないよう固定する役割で、動かさずに耐えます。"},
+"フェイスプル":{p:['dP','infra'],s:['rhomb','trap'],fib:"棘下筋・小円筋は肩甲骨の裏から上腕骨の外側へほぼ水平に走り、腕を外へ回す(外旋)ときに働きます。後部三角筋は肩甲棘から上腕へ下りる線維で、肘を後ろへ開く(水平外転)向きに働きます。顔の横へ、手を外側へ開きながら引くと、これらの線維の向きに沿います。軽い重量で行います。"},
+"ケーブルウッドチョップ":{p:['obl','rect'],s:['glute','lat'],fib:"外腹斜筋は「ポケットに手を入れる向き」(外上方→内下方)に走り、反対側の内腹斜筋(深層・未図示)と協働して体幹の回旋を作り、制御します。腹直筋は縦に走り、体幹の前屈と、反りを抑える働きです。上から斜め下へ振る向きでは、回旋を腕ではなく胸と股関節で作り、これらの筋が動きを制御します。大殿筋は股関節の回旋で地面からの力を伝えます。"},
+"パロフプレス":{p:['obl','rect'],s:['pec','dA'],fib:"ケーブルに横から引かれる回旋を、外腹斜筋・腹直筋(と深層の腹横筋・内腹斜筋)で受け止めます。体を回さないことが目的で、筋の長さは変えずに力を出す(等尺性)運動です。腕は大胸筋・三角筋(前部)で押し出します。"},
+"バーベルスクワット":{p:['quad','glute'],s:['ham','erector','calf'],fib:"大腿四頭筋は骨盤・大腿骨から膝蓋骨へ向かって膝に収束し、膝を伸ばします。大殿筋は仙骨・腸骨から大腿骨の外側へ、内上方→外下方に斜めに走り、股関節を伸ばします。立ち上がる局面では、四頭筋が膝を、殿筋が股関節を伸ばし、脊柱起立筋は背中のカーブを保つよう固定します。深くしゃがむほど殿筋の関与が増えるとされますが、腰が丸まらない範囲で行います。"},
+"ブルガリアンスクワット":{p:['quad','glute'],s:['glutMed','ham'],fib:"大腿四頭筋・大殿筋の走行はスクワットと同じです。片脚で立つため、中殿筋(腸骨から大転子へ扇状)が骨盤を水平に保ち、横に落ちないよう支えます。前傾を少し増やすと殿筋、直立に近いと四頭筋の関与が増えると一般に言われます(傾向、個人差あり)。"},
+"ステップアップ":{p:['quad','glute'],s:['glutMed','calf'],fib:"上がる局面は大腿四頭筋(膝の伸展)と大殿筋(股関節の伸展)が主役です。ふくらはぎ(腓腹筋)が足首を伸ばして押し上げを助け、中殿筋が骨盤を水平に保ちます。段差が高いほど殿筋の関与が増えるとされます(傾向)。"},
+"ファーマーズキャリー":{p:['fore','trap'],s:['erector','obl','glutMed'],fib:"握る力は前腕の筋群(縦に走る)。僧帽筋(上部)は重りで肩が引き下げられるのを支え、脊柱起立筋・外腹斜筋・中殿筋は体幹と骨盤を左右にぶらさず保ちます。歩くたびに片脚立ちになるため、中殿筋も働きます。"},
+"プランク(保持)":{p:['rect','obl'],s:['erector','glute'],fib:"腹直筋(縦)が骨盤の落ち込みを抑え、外腹斜筋(斜め)が体幹のねじれ・横方向のたわみを抑えます(深層の腹横筋は未図示)。脊柱起立筋と大殿筋が、腰の反りと股関節の落ち込みを防ぎます。筋の長さを変えずに力を出す(等尺性)運動です。"}
+};
+const smooth=p=>{const n=p.length;let d=`M${p[0][0]},${p[0][1]}`;for(let i=0;i<n;i++){const a=p[(i-1+n)%n],b=p[i],c=p[(i+1)%n],e=p[(i+2)%n];d+=` C${(b[0]+(c[0]-a[0])/6).toFixed(1)},${(b[1]+(c[1]-a[1])/6).toFixed(1)} ${(c[0]-(e[0]-b[0])/6).toFixed(1)},${(c[1]-(e[1]-b[1])/6).toFixed(1)} ${c[0]},${c[1]}`}return d+'Z'};
+function fibLines(m){const f=m.fib,L=[];
+ if(f.t==='par'){const len=Math.hypot(f.d[0],f.d[1]),d=[f.d[0]/len,f.d[1]/len],nv=[-d[1],d[0]];
+  const xs=m.p.map(q=>q[0]),ys=m.p.map(q=>q[1]),c=[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2],R=Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)),g=3.2,K=Math.ceil(R/g/2)+1;
+  for(let k=-K;k<=K;k++){const o=[c[0]+nv[0]*k*g,c[1]+nv[1]*k*g];L.push([[o[0]-d[0]*R,o[1]-d[1]*R],[o[0]+d[0]*R,o[1]+d[1]*R]])}}
+ else{const B=f.base,seg=[];let tot=0;for(let i=0;i<B.length-1;i++){const l=Math.hypot(B[i+1][0]-B[i][0],B[i+1][1]-B[i][1]);seg.push(l);tot+=l}
+  const N=Math.max(8,Math.round(tot/4));for(let k=0;k<=N;k++){let s=tot*k/N,i=0;while(i<seg.length-1&&s>seg[i]){s-=seg[i];i++}const u=seg[i]?s/seg[i]:0,q=[B[i][0]+(B[i+1][0]-B[i][0])*u,B[i][1]+(B[i+1][1]-B[i][1])*u];L.push([f.c,[f.c[0]+(q[0]-f.c[0])*1.2,f.c[1]+(q[1]-f.c[1])*1.2]])}}
+ (m.ex||[]).forEach(l=>L.push(l));
+ return L.map(l=>`M${l[0][0].toFixed(1)},${l[0][1].toFixed(1)}L${l[1][0].toFixed(1)},${l[1][1].toFixed(1)}`).join('')}
+function renderAnat(e){const A=ANA[e.n]||{p:[],s:[]};let defs='',out='';
+ for(const vk of['f','b']){const V=SH[vk],ox=vk==='f'?5:165;let half=`<path class="sil" d="${BODY}"/><path class="sil" d="${ARM}"/>`;
+  for(const id of V.order){const m=V[id],d=smooth(m.p),cls=A.p.includes(id)?'pri':A.s.includes(id)?'sec':'';
+   defs+=`<clipPath id="c${vk}${id}"><path d="${d}"/></clipPath>`;
+   half+=`<g class="m ${cls}${m.deep?' deep':''}" data-m="${id}"><title>${MU[id].n}</title><path class="sh" d="${d}"/><path class="fb" d="${fibLines(m)}" clip-path="url(#c${vk}${id})"/></g>`}
+  out+=`<g transform="translate(${ox},0)"><circle cx="75" cy="16" r="13" class="sil"/><rect x="69" y="27" width="12" height="14" class="sil" stroke="none"/>${half}<g transform="translate(150,0) scale(-1,1)">${half}</g></g><text class="vl" x="${ox+75}" y="304">${vk==='f'?'前面':'背面'}</text>`}
+ document.getElementById('anat').innerHTML=`<defs>${defs}</defs>${out}`;
+ const chip=(c,t)=>`<span><i style="background:${c};opacity:.7"></i>${t}</span>`;
+ document.getElementById('legend').innerHTML=A.p.map(i=>chip('var(--pri)',MU[i].n+'(主)')).concat(A.s.map(i=>chip('var(--sec)',MU[i].n+'(補助)'))).join('')||'<span>(この種目の図は未設定)</span>';
+ document.getElementById('mdetail').innerHTML='図の筋肉をタップすると、名称・繊維の走行・作用が表示されます。'}
+document.getElementById('anat').addEventListener('click',ev=>{const g=ev.target.closest('[data-m]');if(!g)return;const m=MU[g.dataset.m];document.getElementById('mdetail').innerHTML=`<b>${m.n}</b><br>繊維の走行:${m.f}<br>作用:${m.a}`});
 const svg=document.getElementById('stage'),NS='http://www.w3.org/2000/svg';
 let cur=0,playing=true,speed=1,t0=performance.now(),off=0;
 const tabs=document.getElementById('tabs');
 EX.forEach((e,i)=>{const b=document.createElement('button');b.textContent=e.n;b.onclick=()=>sel(i);b.setAttribute('aria-pressed',i==0);tabs.appendChild(b)});
 function sel(i){cur=i;[...tabs.children].forEach((b,j)=>b.setAttribute('aria-pressed',i==j));t0=performance.now();off=0;
- const e=EX[i];document.getElementById('info').innerHTML=`<h2>${e.n} <span class="tag">${e.grp}</span></h2><dl><dt>ポイント</dt><dd>${e.pt}</dd><dt>釣りとの関係 <span class="tag">推論</span></dt><dd>${e.fish}</dd><dt>注意(腰・肩・手首)</dt><dd>${e.cau}</dd></dl>`}
+ const e=EX[i];document.getElementById('info').innerHTML=`<h2>${e.n} <span class="tag">${e.grp}</span></h2><dl><dt>ポイント</dt><dd>${e.pt}</dd><dt>釣りとの関係 <span class="tag">推論</span></dt><dd>${e.fish}</dd><dt>筋肉の走行と動作</dt><dd>${(ANA[e.n]||{}).fib||''}</dd><dt>注意(腰・肩・手首)</dt><dd>${e.cau}</dd></dl>`;renderAnat(e)}
 const lerp=(a,b,t)=>a+(b-a)*t,lp=(p,q,t)=>[lerp(p[0],q[0],t),lerp(p[1],q[1],t)];
 function line(a,b,w){return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--fig)" stroke-width="${w}" stroke-linecap="round"/>`}
 function draw(t,dir){const e=EX[cur],pose={};for(const k in e.a)pose[k]=lp(e.a[k],e.b[k],t);
@@ -146,6 +262,7 @@ function draw(t,dir){const e=EX[cur],pose={};for(const k in e.a)pose[k]=lp(e.a[k
  const W=pose.W;
  if(e.imp==='db'||e.imp==='dbhang')s+=`<circle cx="${W[0]}" cy="${W[1]}" r="7" fill="var(--eq)"/>`;
  if(e.imp==='bar')s+=`<line x1="${W[0]-22}" y1="${W[1]}" x2="${W[0]+22}" y2="${W[1]}" stroke="var(--eq)" stroke-width="4" stroke-linecap="round"/>`;
+ if(e.imp==='wheel')s+=`<circle cx="${W[0]}" cy="${W[1]+0}" r="9" fill="none" stroke="var(--eq)" stroke-width="4"/><circle cx="${W[0]}" cy="${W[1]}" r="2" fill="var(--eq)"/>`;
  if(e.imp==='rope')s+=`<circle cx="${W[0]}" cy="${W[1]}" r="6" fill="var(--eq)"/>`;
  if(e.imp==='cable')s+=`<circle cx="${W[0]}" cy="${W[1]}" r="5" fill="var(--eq)"/>`;
  if(e.imp==='squatbar'){const S=pose.S;s+=`<line x1="${S[0]-34}" y1="${S[1]-2}" x2="${S[0]+34}" y2="${S[1]-2}" stroke="var(--eq)" stroke-width="5" stroke-linecap="round"/><circle cx="${S[0]-34}" cy="${S[1]-2}" r="9" fill="var(--eq)" opacity=".7"/><circle cx="${S[0]+34}" cy="${S[1]-2}" r="9" fill="var(--eq)" opacity=".7"/>`}
