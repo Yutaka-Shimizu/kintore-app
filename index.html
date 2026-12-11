@@ -16,8 +16,10 @@ header{background:var(--ac);color:#fff;padding:2px 6px 2px 16px;font-weight:bold
 header button{width:44px;min-height:44px;padding:0;border:0;background:none;color:#fff;display:flex;align-items:center;justify-content:center}
 header svg{width:26px;height:26px;fill:currentColor}
 button:disabled{opacity:.4}
-.tt{font-size:3.4rem;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:-1px;margin:14px 0 18px}
-#ts{margin-top:0;min-height:56px;font-size:1.1rem}
+html,body{touch-action:pan-y}
+.tt{font-size:min(19vw,6.5rem);font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:-2px;line-height:1.1;margin:20px 0 26px;white-space:nowrap}
+#ts{margin-top:0;min-height:128px;font-size:2.2rem;border-radius:20px}
+#tr{margin-top:16px;min-height:96px;font-size:1.7rem;border-radius:20px}
 @keyframes flash{from{background:rgba(11,110,153,.28)}to{background:transparent}}
 .set.new{animation:flash 2.4s ease-out}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#1b2630;color:#fff;padding:10px 18px;border-radius:999px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
@@ -55,17 +57,19 @@ iframe{width:100%;height:calc(100vh - 150px);min-height:520px;border:0;border-ra
   <div><label>回数</label><input type="number" id="r" inputmode="numeric" step="1"></div></div>
   <div class="row"><div><label>セット数(同じ重量・回数)</label><input type="number" id="ns" inputmode="numeric" min="1" max="20" step="1" value="1"></div>
   <div><label>RPE(任意)</label><input type="number" id="rpe" inputmode="decimal" min="5" max="10" step="0.5"></div></div>
-  <div class="mut" style="margin-top:6px">RPE=終わった時点の余力。10=限界(もう1回もできない)、9=あと1回できた、8=あと2回、7=あと3回。迷ったら空欄で構いません。セット数を2以上にすると、同じ値のセットをまとめて記録します。回数が違うセットは1セットずつ追加してください。</div>
   <button class="pri" id="add">セット追加</button>
   <button id="same" style="margin-top:8px">前回と同じ値を入力</button>
  </div>
  <div class="card"><h2>この日の記録</h2><div id="today"></div></div>
+ <div class="card"><h2>RPEとセット数の説明</h2><div class="mut">RPE=終わった時点の余力。10=限界(もう1回もできない)、9=あと1回できた、8=あと2回、7=あと3回。迷ったら空欄で構いません。<br>セット数を2以上にすると、同じ値のセットをまとめて記録します。回数が違うセットは1セットずつ追加してください。</div></div>
 </section>
 <section id="p-timer" class="hide">
- <div class="card" style="text-align:center"><h2>インターバルタイマー(ストップウォッチ)</h2>
+ <div class="card" style="text-align:center"><h2>インターバルタイマー</h2>
   <div class="tt" id="tt">00:00.00</div>
-  <div class="row"><button id="tr">リセット</button><button id="ts" class="pri">開始</button></div>
-  <div class="mut" style="margin-top:10px">セット間の休憩時間を測ります。他の画面に移っても計測は続き、アプリを閉じても(開始時刻を保存しているため)経過時間を引き継ぎます。</div></div>
+  <button id="ts" class="pri">開始</button>
+  <button id="tr">リセット</button>
+  <label style="display:flex;align-items:center;gap:10px;justify-content:center;margin-top:18px;font-size:1rem"><input type="checkbox" id="tauto" style="width:24px;min-height:24px">セット追加で自動的にタイマーを開始(0から)</label>
+  <div class="mut" style="margin-top:10px">セット間の休憩時間を測ります。他の画面に移っても計測は続き、アプリを閉じても経過時間を引き継ぎます。</div></div>
 </section>
 <section id="p-chart" class="hide">
  <div class="card"><h2>伸びのグラフ</h2>
@@ -138,7 +142,7 @@ $('explain').onclick=()=>showPage('help',animeOf($('ex').value));
 $('add').onclick=()=>{const w=parseFloat($('w').value),r=parseInt($('r').value);if(!$('ex').value){alert('種目がありません。設定タブで追加してください');return}if(!(w>=0)||!(r>0)){alert('重量と回数を入力してください');return}
  const n=Math.min(20,Math.max(1,parseInt($('ns').value)||1)),base=Date.now();
  for(let k=0;k<n;k++)db.sets.push({i:base+k,d:$('d').value,x:$('ex').value,w,r,p:parseFloat($('rpe').value)||null});
- if(save()){const x=$('ex').value,cnt=db.sets.filter(s=>s.d===$('d').value&&s.x===x).length;fresh=new Set(Array.from({length:n},(_,k)=>base+k));$('r').value='';$('ns').value=1;$('rpe').value='';renderToday();onEx();toast(`追加しました: ${x} ${cnt}セット目`+(n>1?`(${n}セット)`:''))}};
+ if(save()){const x=$('ex').value,cnt=db.sets.filter(s=>s.d===$('d').value&&s.x===x).length;fresh=new Set(Array.from({length:n},(_,k)=>base+k));$('r').value='';$('ns').value=1;$('rpe').value='';renderToday();onEx();const at=autoTimer();toast(`追加しました: ${x} ${cnt}セット目`+(n>1?`(${n}セット)`:'')+(at?' / タイマー開始':''))}};
 let fresh=new Set(),tmr=0;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tmr);tmr=setTimeout(()=>t.classList.remove('on'),2200)}
 // この日の記録: 最後に追加した種目・セットが上に来る
@@ -223,6 +227,7 @@ $('bcsv').onchange=async e=>{const f=e.target.files[0];if(!f)return;let res=null
  try{if(/\.xlsx$/i.test(f.name)){if(typeof DecompressionStream==='undefined')throw new Error('このブラウザはxlsxの読み取りに未対応です。CSVにして取り込んでください');for(const rows of await xlsxSheets(await f.arrayBuffer())){res=importRows(rows);if(res)break}}
   else{res=importRows(parseCSV((await f.text()).replace(/^﻿/,'')))}}catch(x){err=x.message||''}
  if(!res){alert('取り込めませんでした。'+(err?err:'見出し行(日付, 体重, 骨格筋量, 体脂肪率)が見つかりません。'));}
+ else if(res.n===0){alert('取り込める記入がありませんでした。「入力」シートの黄色い行に、日付と測定値を入力してください。')}
  else{save();renderBody();alert(`${res.n}件を取り込みました(日付を読めない行: ${res.bad})`)}e.target.value=''};
 $('bexp').onclick=()=>dl('kintore-body-'+today()+'.csv','﻿日付,体重,骨格筋量,体脂肪率\n'+[...db.body].sort((a,b)=>a.d<b.d?-1:1).map(x=>[x.d,x.w??'',x.m??'',x.f??''].join(',')).join('\n'),'text/csv');
 // ---- 設定 ----
@@ -248,7 +253,7 @@ $('gear').onclick=()=>showPage(curPage==='set'?prevPage:'set');
 // ---- 横スワイプで画面切り替え(設定は対象外) ----
 let sw=null;
 function swStart(e){const t=e.touches[0];sw=e.target.closest&&e.target.closest('input,select,textarea')?null:{x:t.clientX,y:t.clientY}}
-function swEnd(e){if(!sw)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;sw=null;const i=SWIPE.indexOf(curPage);if(i<0||Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(dy))return;const j=i+(dx<0?1:-1);if(j>=0&&j<SWIPE.length)showPage(SWIPE[j])}
+function swEnd(e){if(!sw)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;sw=null;const i=SWIPE.indexOf(curPage);if(i<0||Math.abs(dx)<45||Math.abs(dx)<1.2*Math.abs(dy))return;const j=i+(dx<0?1:-1);if(j>=0&&j<SWIPE.length)showPage(SWIPE[j])}
 document.addEventListener('touchstart',swStart,{passive:true});document.addEventListener('touchend',swEnd,{passive:true});
 $('af').addEventListener('load',()=>{try{const d=$('af').contentDocument;d.addEventListener('touchstart',swStart,{passive:true});d.addEventListener('touchend',swEnd,{passive:true})}catch(e){}});
 // ---- タイマー(ストップウォッチ。ラップなし) ----
@@ -261,6 +266,8 @@ const tsave=()=>{try{localStorage.setItem(TK,JSON.stringify(T))}catch(e){}};
 function trender(){$('tt').textContent=fmt(Math.max(0,tel()));$('ts').textContent=T.run?'停止':(T.acc?'再開':'開始');$('tr').disabled=T.run||!T.acc;$('ntimer').textContent=T.run?'タイマー●':'タイマー'}
 function tick(){trender();raf=(T.run&&curPage==='timer')?setTimeout(tick,40):0}
 $('ts').onclick=()=>{if(T.run){T.acc+=Date.now()-T.st;T.run=false}else{T.st=Date.now();T.run=true}tsave();trender();if(T.run&&!raf)tick()};
+$('tauto').checked=T.auto!==false;$('tauto').onchange=()=>{T.auto=$('tauto').checked;tsave()};
+function autoTimer(){if(T.auto===false)return false;T.acc=0;T.st=Date.now();T.run=true;tsave();trender();if(!raf)tick();return true}
 $('tr').onclick=()=>{T.acc=0;T.run=false;tsave();trender()};
 trender();
 fillEx();onEx();renderToday();
