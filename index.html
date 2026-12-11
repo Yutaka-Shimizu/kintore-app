@@ -12,7 +12,16 @@
 @media (prefers-color-scheme:dark){:root{--bg:#0f161c;--fg:#e6edf3;--card:#18222b;--ac:#5cc0e8;--mut:#9aabba;--line:#2c3a46;--ok:#ffb070;--bad:#ff8a80}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Noto Sans JP","Yu Gothic",sans-serif;padding-bottom:76px}
-header{background:var(--ac);color:#fff;padding:12px 16px;font-weight:bold}
+header{background:var(--ac);color:#fff;padding:2px 6px 2px 16px;font-weight:bold;display:flex;align-items:center;justify-content:space-between;min-height:48px}
+header button{width:44px;min-height:44px;padding:0;border:0;background:none;color:#fff;display:flex;align-items:center;justify-content:center}
+header svg{width:26px;height:26px;fill:currentColor}
+button:disabled{opacity:.4}
+.tt{font-size:3.4rem;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:-1px;margin:14px 0 18px}
+#ts{margin-top:0;min-height:56px;font-size:1.1rem}
+@keyframes flash{from{background:rgba(11,110,153,.28)}to{background:transparent}}
+.set.new{animation:flash 2.4s ease-out}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#1b2630;color:#fff;padding:10px 18px;border-radius:999px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
+#toast.on{opacity:.95}
 main{padding:12px 16px;max-width:640px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
 h2{font-size:1rem;margin:0 0 8px}
@@ -33,7 +42,8 @@ iframe{width:100%;height:calc(100vh - 150px);min-height:520px;border:0;border-ra
 </style>
 </head>
 <body>
-<header>筋トレ記録(サクラマス体力づくり)</header>
+<header><span>筋トレ記録(サクラマス体力づくり)</span><button id="gear" aria-label="設定" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button></header>
+<div id="toast" role="status"></div>
 <main>
 <section id="p-log">
  <div class="card"><h2>セットを記録</h2>
@@ -50,6 +60,12 @@ iframe{width:100%;height:calc(100vh - 150px);min-height:520px;border:0;border-ra
   <button id="same" style="margin-top:8px">前回と同じ値を入力</button>
  </div>
  <div class="card"><h2>この日の記録</h2><div id="today"></div></div>
+</section>
+<section id="p-timer" class="hide">
+ <div class="card" style="text-align:center"><h2>インターバルタイマー(ストップウォッチ)</h2>
+  <div class="tt" id="tt">00:00.00</div>
+  <div class="row"><button id="tr">リセット</button><button id="ts" class="pri">開始</button></div>
+  <div class="mut" style="margin-top:10px">セット間の休憩時間を測ります。他の画面に移っても計測は続き、アプリを閉じても(開始時刻を保存しているため)経過時間を引き継ぎます。</div></div>
 </section>
 <section id="p-chart" class="hide">
  <div class="card"><h2>伸びのグラフ</h2>
@@ -95,7 +111,7 @@ iframe{width:100%;height:calc(100vh - 150px);min-height:520px;border:0;border-ra
  <div class="card"><h2>データを消す</h2><button id="wipe" style="color:var(--bad)">全データを削除</button></div>
 </section>
 </main>
-<nav><button data-p="log" aria-current="true">記録</button><button data-p="chart">グラフ</button><button data-p="body">身体</button><button data-p="help">解説</button><button data-p="set">設定</button></nav>
+<nav><button data-p="log" aria-current="true">記録</button><button data-p="timer" id="ntimer">タイマー</button><button data-p="chart">グラフ</button><button data-p="body">身体</button><button data-p="help">解説</button></nav>
 <script>
 const KEY='kintore-v1';
 const BASE=[["ダンベルプレス",28],["インクラインダンベルプレス",26],["サイドレイズ",10],["ダンベルショルダープレス",22],["フェイスプル",17.5],["ケーブルクロスオーバー",50,"lb"],["ラットプルダウン",60],["シーテッドローイング",70],["ダンベルシュラッグ",32],["バーベルスクワット",70],["レッグエクステンション",85],["レッグカール",42.5],["スタンディングカーフ",145],["アブドミナル",75],["ブルガリアンスクワット",14],["パロフプレス",null],["ケーブルウッドチョップ",null],["ファーマーズキャリー",null],["ステップアップ",null],["リストカール",null],["チンニング",null],["アブローラー",null]];
@@ -122,10 +138,14 @@ $('explain').onclick=()=>showPage('help',animeOf($('ex').value));
 $('add').onclick=()=>{const w=parseFloat($('w').value),r=parseInt($('r').value);if(!$('ex').value){alert('種目がありません。設定タブで追加してください');return}if(!(w>=0)||!(r>0)){alert('重量と回数を入力してください');return}
  const n=Math.min(20,Math.max(1,parseInt($('ns').value)||1)),base=Date.now();
  for(let k=0;k<n;k++)db.sets.push({i:base+k,d:$('d').value,x:$('ex').value,w,r,p:parseFloat($('rpe').value)||null});
- if(save()){$('r').value='';$('ns').value=1;$('rpe').value='';renderToday();onEx()}};
+ if(save()){const x=$('ex').value,cnt=db.sets.filter(s=>s.d===$('d').value&&s.x===x).length;fresh=new Set(Array.from({length:n},(_,k)=>base+k));$('r').value='';$('ns').value=1;$('rpe').value='';renderToday();onEx();toast(`追加しました: ${x} ${cnt}セット目`+(n>1?`(${n}セット)`:''))}};
+let fresh=new Set(),tmr=0;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tmr);tmr=setTimeout(()=>t.classList.remove('on'),2200)}
+// この日の記録: 最後に追加した種目・セットが上に来る
 function renderToday(){const d=$('d').value,a=db.sets.filter(s=>s.d===d);$('today').innerHTML=a.length?'':'<div class="mut">まだありません</div>';
- const by={};a.forEach(s=>(by[s.x]=by[s.x]||[]).push(s));
- for(const x in by){const u=exOf(x).u;const div=document.createElement('div');div.innerHTML=`<b>${x}</b>`;by[x].forEach((s,k)=>{const r=document.createElement('div');r.className='set';r.innerHTML=`<span>${k+1}セット目: ${s.w}${u} × ${s.r}回${s.p?' (RPE'+s.p+')':''}</span>`;const b=document.createElement('button');b.className='sm';b.textContent='削除';b.onclick=()=>{db.sets=db.sets.filter(t=>t.i!==s.i);save();renderToday()};r.appendChild(b);div.appendChild(r)});$('today').appendChild(div)}}
+ const by={};a.forEach(s=>(by[s.x]=by[s.x]||[]).push(s));const keys=Object.keys(by);keys.forEach(x=>by[x].sort((p,q)=>p.i-q.i));
+ keys.sort((p,q)=>by[q][by[q].length-1].i-by[p][by[p].length-1].i);
+ for(const x of keys){const u=exOf(x).u;const div=document.createElement('div');div.innerHTML=`<b>${x}</b>`;by[x].map((s,k)=>[s,k]).reverse().forEach(([s,k])=>{const r=document.createElement('div');r.className='set'+(fresh.has(s.i)?' new':'');r.innerHTML=`<span>${k+1}セット目: ${s.w}${u} × ${s.r}回${s.p?' (RPE'+s.p+')':''}</span>`;const b=document.createElement('button');b.className='sm';b.textContent='削除';b.onclick=()=>{db.sets=db.sets.filter(t=>t.i!==s.i);save();renderToday()};r.appendChild(b);div.appendChild(r)});$('today').appendChild(div)}}
 $('d').onchange=renderToday;
 // ---- 近似曲線 ----
 const DAY=86400000;
@@ -218,11 +238,31 @@ $('exc').onclick=()=>dl('kintore-sets-'+today()+'.csv','﻿日付,種目,重量,
 $('imj').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.ex||!j.sets||!j.body)throw 0;if(confirm('現在のデータを置き換えます。よろしいですか?')){db=j;save();fillEx();onEx();renderToday();renderChart();renderBody()}}catch(x){alert('読み込めない形式です')}e.target.value=''};
 $('wipe').onclick=()=>{if(confirm('全データを削除します。元に戻せません。')&&confirm('本当に削除しますか?')){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}};
 // ---- ナビ ----
-const PAGES=['log','chart','body','help','set'];
-function showPage(p,anime){document.querySelectorAll('nav button').forEach(x=>{x.removeAttribute('aria-current');if(x.dataset.p===p)x.setAttribute('aria-current','true')});PAGES.forEach(q=>$('p-'+q).classList.toggle('hide',q!==p));
- if(p==='chart')renderChart();if(p==='body')renderBody();
+const PAGES=['log','timer','chart','body','help','set'],SWIPE=['log','timer','chart','body','help'];
+let curPage='log',prevPage='log';
+function showPage(p,anime){if(p!==curPage&&curPage!=='set')prevPage=curPage;curPage=p;document.querySelectorAll('nav button').forEach(x=>{x.removeAttribute('aria-current');if(x.dataset.p===p)x.setAttribute('aria-current','true')});PAGES.forEach(q=>$('p-'+q).classList.toggle('hide',q!==p));window.scrollTo(0,0);
+ if(p==='chart')renderChart();if(p==='body')renderBody();if(p==='timer'){trender();if(T.run&&!raf)tick()}
  if(p==='help'){const af=$('af');const src='anime.html'+(anime?'#'+encodeURIComponent(anime):'');if(!af.getAttribute('src'))af.src=src;else if(anime){af.contentWindow.location.hash=encodeURIComponent(anime)}}}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.p));
+$('gear').onclick=()=>showPage(curPage==='set'?prevPage:'set');
+// ---- 横スワイプで画面切り替え(設定は対象外) ----
+let sw=null;
+function swStart(e){const t=e.touches[0];sw=e.target.closest&&e.target.closest('input,select,textarea')?null:{x:t.clientX,y:t.clientY}}
+function swEnd(e){if(!sw)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;sw=null;const i=SWIPE.indexOf(curPage);if(i<0||Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(dy))return;const j=i+(dx<0?1:-1);if(j>=0&&j<SWIPE.length)showPage(SWIPE[j])}
+document.addEventListener('touchstart',swStart,{passive:true});document.addEventListener('touchend',swEnd,{passive:true});
+$('af').addEventListener('load',()=>{try{const d=$('af').contentDocument;d.addEventListener('touchstart',swStart,{passive:true});d.addEventListener('touchend',swEnd,{passive:true})}catch(e){}});
+// ---- タイマー(ストップウォッチ。ラップなし) ----
+const TK='kintore-timer';let T={run:false,st:0,acc:0},raf=0;
+try{T={...T,...JSON.parse(localStorage.getItem(TK))}}catch(e){}
+const tel=()=>T.acc+(T.run?Date.now()-T.st:0);
+const p2=n=>String(n).padStart(2,'0');
+const fmt=ms=>{const h=Math.floor(ms/3600000);return(h?h+':':'')+p2(Math.floor(ms/60000)%60)+':'+p2(Math.floor(ms/1000)%60)+'.'+p2(Math.floor(ms/10)%100)};
+const tsave=()=>{try{localStorage.setItem(TK,JSON.stringify(T))}catch(e){}};
+function trender(){$('tt').textContent=fmt(Math.max(0,tel()));$('ts').textContent=T.run?'停止':(T.acc?'再開':'開始');$('tr').disabled=T.run||!T.acc;$('ntimer').textContent=T.run?'タイマー●':'タイマー'}
+function tick(){trender();raf=(T.run&&curPage==='timer')?setTimeout(tick,40):0}
+$('ts').onclick=()=>{if(T.run){T.acc+=Date.now()-T.st;T.run=false}else{T.st=Date.now();T.run=true}tsave();trender();if(T.run&&!raf)tick()};
+$('tr').onclick=()=>{T.acc=0;T.run=false;tsave();trender()};
+trender();
 fillEx();onEx();renderToday();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
