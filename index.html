@@ -54,8 +54,11 @@ iframe{width:100%;height:calc(100vh - 150px);min-height:520px;border:0;border-ra
  <div class="card"><h2>セットを記録</h2>
   <div class="row"><div style="flex:.85"><label>日付</label><input type="date" id="d"></div>
   <div style="flex:1.15"><label>種目</label><select id="ex"></select></div></div>
+  <div class="row hide" id="optrow"><div><label id="optl">フォーム</label><select id="opt"></select></div></div>
   <div class="row" style="align-items:center;margin-top:6px"><div class="mut" id="last" style="flex:1"></div><button class="sm" id="same" style="flex:none;width:auto">前回と同じ値</button></div>
-  <div class="row"><div><label id="wl">重量(kg)</label><input type="number" id="w" inputmode="decimal" step="0.5"></div>
+  <div class="row" style="align-items:center;margin-top:4px"><div id="tg" style="flex:1;font-size:.95rem;font-weight:600"></div><button class="sm" id="tgset" style="flex:none;width:auto">目標を入力</button></div>
+  <div class="mut" id="tgn" style="margin-top:2px"></div>
+  <div class="row"><div id="wbox"><label id="wl">重量(kg)</label><input type="number" id="w" inputmode="decimal" step="0.5"></div>
   <div><label>回数</label><input type="number" id="r" inputmode="numeric" step="1"></div></div>
   <div class="row"><div><label>セット数(同じ重量・回数)</label><input type="number" id="ns" inputmode="numeric" min="1" max="20" step="1" value="1"></div>
   <div><label>RPE(任意)</label><input type="number" id="rpe" inputmode="decimal" min="5" max="10" step="0.5"></div></div>
@@ -74,7 +77,7 @@ iframe{width:100%;height:calc(100vh - 150px);min-height:520px;border:0;border-ra
 </section>
 <section id="p-chart" class="hide">
  <div class="card"><h2>伸びのグラフ</h2>
-  <select id="cex"></select>
+  <div class="row"><div><select id="cex"></select></div><div id="coptw" class="hide"><select id="copt"></select></div></div>
   <div class="row"><div><label>指標</label><select id="cmet"><option value="e1rm">推定1RM(Epley式)</option><option value="top">最大重量</option><option value="vol">総挙上量(重量×回数)</option></select></div>
   <div><label>近似曲線</label><select id="cfit"><option value="none">なし</option><option value="lin">直線</option><option value="quad">2次曲線</option></select></div></div>
   <canvas id="cv"></canvas><div class="mut" id="cnote"></div></div>
@@ -107,6 +110,7 @@ iframe{width:100%;height:calc(100vh - 150px);min-height:520px;border:0;border-ra
   <div id="exlist"></div>
   <label>種目を追加</label><input id="nex" placeholder="種目名">
   <div class="row" style="margin-top:6px"><input id="nw" type="number" placeholder="初期重量(任意)" step="0.5"><select id="nu"><option>kg</option><option>lb</option></select></div>
+  <label>記録の種類</label><select id="nk"><option value="kg">通常(重量×回数)</option><option value="bw">自重+加重</option><option value="form">フォーム選択(重量なし)</option><option value="side">左右を選択</option></select>
   <button class="pri" id="nadd">追加</button>
   <button id="nprop" style="margin-top:8px">提案の種目(02資料)をまとめて追加</button></div>
  <div class="card"><h2>バックアップ</h2><div class="mut">データはこの端末のブラウザ内だけに保存され、外部へ送信しません。ブラウザのデータ消去で消えるため、時々書き出してください。</div>
@@ -131,25 +135,68 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 $('d').value=today();$('bd').value=today();
 function fillEx(){for(const id of['ex','cex']){const s=$(id),v=s.value;s.innerHTML='';db.ex.forEach(e=>{const o=document.createElement('option');o.value=e.n;o.textContent=e.n;s.appendChild(o)});if(v&&db.ex.some(e=>e.n===v))s.value=v}renderExList()}
 const exOf=n=>db.ex.find(e=>e.n===n)||{u:'kg'};
-const lastOf=n=>{const a=db.sets.filter(s=>s.x===n).sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:p.i-q.i);return a.length?a[a.length-1]:null};
+// 記録の種類: kg=通常 / bw=自重+加重 / form=フォーム選択(重量なし) / side=左右選択
+const KIND={"チンニング":"bw","アブローラー":"form","ブルガリアンスクワット":"side"};
+const OPTS={form:['膝つき','立コロ'],side:['左','右']};
+const kindOf=n=>exOf(n).k||KIND[n]||'kg';
+const optOf=n=>OPTS[kindOf(n)]||null;
+const sameOpt=(s,o)=>!o||s.o===o||!s.o;
+const lastOf=(n,o)=>{const a=db.sets.filter(s=>s.x===n&&sameOpt(s,o)).sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:p.i-q.i);return a.length?a[a.length-1]:null};
 const animeOf=n=>ANIME.find(a=>a===n||n.includes(a)||a.includes(n));
-function onEx(){const n=$('ex').value,e=exOf(n),l=lastOf(n);$('wl').textContent='重量('+e.u+')';
- $('last').textContent=l?`前回 ${l.d.slice(5)}: ${l.w}${e.u}×${l.r}回`:'前回の記録なし';
- if(!$('w').value)$('w').value=l?l.w:(e.w??'');}
+const fmtSet=(s,u,k)=>k==='form'?`${s.r}回`:k==='bw'?`${s.w?'自重+'+s.w+u:'自重'} × ${s.r}回`:`${s.w}${u} × ${s.r}回`;
+// ---- 漸進性過負荷の目標(二重漸進法の目安) ----
+const INC={"サイドレイズ":1,"フェイスプル":2.5,"ケーブルクロスオーバー":5};
+const incOf=(n,e)=>INC[n]||(e.u==='lb'?5:/ダンベル|ブルガリアン|ステップアップ/.test(n)?2:2.5);
+const rangeOf=(n,k,o)=>k==='form'?(o==='立コロ'?[3,8]:[8,15]):k==='bw'?[6,10]:(n==='サイドレイズ'||n==='フェイスプル'?[10,15]:[8,12]);
+const rnd=x=>Math.round(x*2)/2,avg=a=>a.reduce((t,v)=>t+v,0)/a.length;
+function sessionsOf(n,o){const by={};db.sets.filter(s=>s.x===n&&sameOpt(s,o)).forEach(s=>(by[s.d]=by[s.d]||[]).push(s));return Object.keys(by).sort().map(d=>({d,sets:by[d]}))}
+function suggest(n,o){const e=exOf(n),k=kindOf(n),[lo,hi]=rangeOf(n,k,o),NS=3,ss=sessionsOf(n,o);
+ if(!ss.length)return{w:k==='bw'?0:(e.w??null),r:lo,ns:NS,o,why:k==='form'?'初回の目安です。フォームを崩さずできる回数から始めます':e.w!=null?'初回: 初期重量から始める目安':'初回: '+lo+'回できる重さから始める目安'};
+ const L=ss[ss.length-1].sets,reps=L.map(s=>s.r),mn=Math.min(...reps),pre=reps.join('/');
+ const rp=L.map(s=>s.p).filter(v=>v);const hard=rp.length&&avg(rp)>=10;
+ if(k==='form'){
+  if(mn>=hi&&L.length>=NS&&!hard){
+   if(o==='膝つき')return{w:0,r:3,ns:NS,o:'立コロ',why:`膝つきで全セット${hi}回以上 → 立コロに挑戦(まず3回×${NS}セット)。腰が反る・痛い場合は膝つきのまま回数を増やす方で十分です`};
+   return{w:0,r:hi,ns:NS,o,why:'立コロで全セット'+hi+'回以上。フォームを保てる範囲で続けます'}}
+  return{w:0,r:Math.min(hi,mn+1),ns:NS,o,why:`前回 ${pre}回 → 同じフォームで回数を1つ伸ばす`+(L.length<NS?`(${NS}セットを目指す)`:'')}}
+ const W=Math.max(...L.map(s=>s.w)),A=L.filter(s=>s.w===W),ar=A.map(s=>s.r),amin=Math.min(...ar),unit=e.u;
+ if(A.length>=NS&&amin>=hi&&!hard){const inc=incOf(n,e);return{w:rnd(W+inc),r:lo,ns:NS,o,why:`前回 ${W}${unit}で全セット${hi}回以上 → +${inc}${unit}、回数は${lo}回からやり直す`}}
+ if(ss.length>=2){const p=ss[ss.length-2].sets.filter(s=>s.w===W);if(p.length&&avg(p.map(s=>s.r))<lo&&avg(ar)<lo&&W>0)return{w:rnd(W*.9),r:lo,ns:NS,o,why:`${W}${unit}で2回連続${lo}回に届かず → 疲労の可能性。約1割軽くして仕切り直す目安`}}
+ return{w:W,r:amin<lo?lo:Math.min(hi,amin+1),ns:NS,o,why:`前回 ${W}${unit}で ${ar.join('/')}回 → 同じ重量で回数を伸ばす(${hi}回×${NS}セットで重量アップ)`+(A.length<NS?`。まず${NS}セットを目指す`:'')}}
+function tgText(n,g){const e=exOf(n),k=kindOf(n),u=e.u;const wt=k==='form'?'':(k==='bw'?(g.w?'自重+'+g.w+u:'自重'):(g.w!=null?g.w+u:'重量は軽めから'))+' × ';return(g.o&&OPTS[k]?g.o+' ':'')+wt+g.r+'回 × '+g.ns+'セット'}
+function onEx(){const n=$('ex').value,e=exOf(n),k=kindOf(n),os=optOf(n),u=e.u;
+ $('optrow').classList.toggle('hide',!os);
+ if(os){const cur=$('opt').dataset.ex===n?$('opt').value:'';$('opt').innerHTML=os.map(v=>`<option>${v}</option>`).join('');$('opt').dataset.ex=n;$('opt').value=cur&&os.includes(cur)?cur:os[0];$('optl').textContent=k==='form'?'フォーム(膝つきが基本)':'左右'}
+ const o=os?$('opt').value:null,l=lastOf(n,o);
+ $('wbox').classList.toggle('hide',k==='form');
+ $('wl').textContent=k==='bw'?`加重(${u})・0=自重のみ`:`重量(${u})`;
+ $('last').textContent=l?`前回 ${l.d.slice(5)}: ${fmtSet(l,u,k)}`:'前回の記録なし';
+ const g=suggest(n,o);
+ const done=db.sets.filter(s=>s.d===$('d').value&&s.x===n&&sameOpt(s,g.o||o)).length;
+ $('tg').textContent='目標: '+tgText(n,g)+` (今日 ${done}/${g.ns})`;
+ $('tgn').textContent=g.why+'(目安・未確認)';
+ if(!$('w').value&&k!=='form')$('w').value=l?l.w:(k==='bw'?0:(e.w??''));}
 $('ex').onchange=()=>{$('w').value='';$('r').value='';onEx()};
-$('same').onclick=()=>{const l=lastOf($('ex').value);if(l){$('w').value=l.w;$('r').value=l.r}};
-$('add').onclick=()=>{const w=parseFloat($('w').value),r=parseInt($('r').value);if(!$('ex').value){alert('種目がありません。設定タブで追加してください');return}if(!(w>=0)||!(r>0)){alert('重量と回数を入力してください');return}
+$('opt').onchange=()=>{$('w').value='';onEx()};
+$('same').onclick=()=>{const n=$('ex').value,l=lastOf(n,optOf(n)?$('opt').value:null);if(l){$('w').value=l.w;$('r').value=l.r}};
+$('tgset').onclick=()=>{const n=$('ex').value,k=kindOf(n),os=optOf(n),g=suggest(n,os?$('opt').value:null);if(os&&g.o&&g.o!==$('opt').value){$('opt').value=g.o}if(k!=='form')$('w').value=g.w!=null?g.w:'';$('r').value=g.r;$('ns').value=1;onEx();$('r').value=g.r};
+$('add').onclick=()=>{const x=$('ex').value;if(!x){alert('種目がありません。設定タブで追加してください');return}
+ const k=kindOf(x),os=optOf(x),o=os?$('opt').value:null;let w=parseFloat($('w').value);const r=parseInt($('r').value);
+ if(k==='form')w=0;else if(k==='bw'&&isNaN(w))w=0;
+ if(!(w>=0)||!(r>0)){alert(k==='form'?'回数を入力してください':'重量と回数を入力してください');return}
  const n=Math.min(20,Math.max(1,parseInt($('ns').value)||1)),base=Date.now();
- for(let k=0;k<n;k++)db.sets.push({i:base+k,d:$('d').value,x:$('ex').value,w,r,p:parseFloat($('rpe').value)||null});
- if(save()){const x=$('ex').value,cnt=db.sets.filter(s=>s.d===$('d').value&&s.x===x).length;fresh=new Set(Array.from({length:n},(_,k)=>base+k));$('r').value='';$('ns').value=1;$('rpe').value='';renderToday();onEx();const at=autoTimer();toast(`追加しました: ${x} ${cnt}セット目`+(n>1?`(${n}セット)`:'')+(at?' / タイマー開始':''));if(at)showPage('timer')}};
+ for(let q=0;q<n;q++){const s={i:base+q,d:$('d').value,x,w,r,p:parseFloat($('rpe').value)||null};if(o)s.o=o;db.sets.push(s)}
+ if(save()){const cnt=db.sets.filter(s=>s.d===$('d').value&&s.x===x&&(!o||s.o===o)).length;fresh=new Set(Array.from({length:n},(_,q)=>base+q));$('r').value='';$('ns').value=1;$('rpe').value='';
+  if(k==='side')$('opt').value=os[1-os.indexOf(o)];
+  renderToday();onEx();const at=autoTimer();toast(`追加しました: ${x}${o?'('+o+')':''} ${cnt}セット目`+(n>1?`(${n}セット)`:'')+(at?' / タイマー開始':''));if(at)showPage('timer')}};
 let fresh=new Set(),tmr=0;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tmr);tmr=setTimeout(()=>t.classList.remove('on'),2200)}
-// この日の記録: 最後に追加した種目・セットが上に来る
+// この日の記録: 最後に追加した種目・セットが上に来る(左右・フォーム別はグループを分ける)
 function renderToday(){const d=$('d').value,a=db.sets.filter(s=>s.d===d);$('today').innerHTML=a.length?'':'<div class="mut">まだありません</div>';
- const by={};a.forEach(s=>(by[s.x]=by[s.x]||[]).push(s));const keys=Object.keys(by);keys.forEach(x=>by[x].sort((p,q)=>p.i-q.i));
+ const by={};a.forEach(s=>{const key=s.x+'\u0000'+(s.o||'');(by[key]=by[key]||[]).push(s)});const keys=Object.keys(by);keys.forEach(q=>by[q].sort((p,q2)=>p.i-q2.i));
  keys.sort((p,q)=>by[q][by[q].length-1].i-by[p][by[p].length-1].i);
- for(const x of keys){const u=exOf(x).u;const div=document.createElement('div');div.innerHTML=`<b>${x}</b>`;by[x].map((s,k)=>[s,k]).reverse().forEach(([s,k])=>{const r=document.createElement('div');r.className='set'+(fresh.has(s.i)?' new':'');r.innerHTML=`<span>${k+1}セット目: ${s.w}${u} × ${s.r}回${s.p?' (RPE'+s.p+')':''}</span>`;const b=document.createElement('button');b.className='sm';b.textContent='削除';b.onclick=()=>{db.sets=db.sets.filter(t=>t.i!==s.i);save();renderToday()};r.appendChild(b);div.appendChild(r)});$('today').appendChild(div)}}
-$('d').onchange=renderToday;
+ for(const key of keys){const [x,o]=key.split('\u0000'),u=exOf(x).u,k=kindOf(x);const div=document.createElement('div');div.innerHTML=`<b>${x}${o?'('+o+')':''}</b>`;by[key].map((s,q)=>[s,q]).reverse().forEach(([s,q])=>{const r=document.createElement('div');r.className='set'+(fresh.has(s.i)?' new':'');r.innerHTML=`<span>${q+1}セット目: ${fmtSet(s,u,k)}${s.p?' (RPE'+s.p+')':''}</span>`;const b=document.createElement('button');b.className='sm';b.textContent='削除';b.onclick=()=>{db.sets=db.sets.filter(t=>t.i!==s.i);save();renderToday();onEx()};r.appendChild(b);div.appendChild(r)});$('today').appendChild(div)}}
+$('d').onchange=()=>{renderToday();onEx()};
 // ---- 近似曲線 ----
 const DAY=86400000;
 function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];if(Math.abs(A[i][i])<1e-12)return null;for(let r=i+1;r<n;r++){const f=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}const x=new Array(n);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*x[c];x[i]=s/A[i][i]}return x}
@@ -178,12 +225,20 @@ function drawChart(cv,pts,curve,unit,selT){cv._g=null;const dpr=window.devicePix
  if(sp){const sx=X(sp.t),sy=Y(sp.y);c.strokeStyle=fg;c.lineWidth=1;c.setLineDash([4,3]);c.beginPath();c.moveTo(sx,T);c.lineTo(sx,H-B);c.stroke();c.setLineDash([]);c.fillStyle=ok;c.beginPath();c.arc(sx,sy,6,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke()}
  const fd=t=>{const d=new Date(t);return String(d.getFullYear()).slice(2)+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
  c.fillStyle=fg;c.fillText(fd(t0),L,H-8);const e=fd(t1);c.fillText(e,W-R-c.measureText(e).width,H-8);c.fillText(unit+(curve&&curve.length?'  ●測定値 ━近似曲線':'  ●測定値'),L,12)}
-function renderChart(){const n=$('cex').value,m=$('cmet').value,u=exOf(n).u;const by={};db.sets.filter(s=>s.x===n).forEach(s=>(by[s.d]=by[s.d]||[]).push(s));
- const pts=Object.keys(by).sort().map(d=>{const a=by[d];let y;if(m==='top')y=Math.max(...a.map(s=>s.w));else if(m==='vol')y=a.reduce((t,s)=>t+s.w*s.r,0);else y=Math.max(...a.map(s=>s.w*(1+s.r/30)));return{t:Date.parse(d),d,y}});
- const f=fitCurve(pts,$('cfit').value);drawChart($('cv'),pts,f.curve,u);
- $('cnote').textContent=(m==='e1rm'?'推定1RMはEpley式(重量×(1+回数/30))の概算で、実測ではありません。':'')+(f.slope30!=null?` 直線の傾き: 30日あたり ${f.slope30>=0?'+':''}${f.slope30.toFixed(2)}`:'');
- const h=$('hist');h.innerHTML='';Object.keys(by).sort().reverse().slice(0,10).forEach(d=>{const r=document.createElement('div');r.className='set';r.innerHTML=`<span>${d}</span><span>${by[d].map(s=>s.w+'×'+s.r).join(' , ')}</span>`;h.appendChild(r)});if(!pts.length)h.innerHTML='<div class="mut">記録なし</div>'}
-$('cex').onchange=renderChart;$('cmet').onchange=renderChart;$('cfit').onchange=renderChart;
+function bwAt(d){const a=db.body.filter(x=>x.w!=null).sort((p,q)=>p.d<q.d?-1:1);let v=a.length?a[0].w:60;a.forEach(x=>{if(x.d<=d)v=x.w});return v}
+function renderChart(){const n=$('cex').value,m=$('cmet').value,e=exOf(n),u=e.u,k=kindOf(n),os=optOf(n);
+ $('coptw').classList.toggle('hide',!os);
+ if(os&&$('copt').dataset.ex!==n){$('copt').innerHTML=os.map(v=>`<option>${v}</option>`).join('');$('copt').dataset.ex=n;$('copt').value=os[0]}
+ const o=os?$('copt').value:null;const by={};db.sets.filter(s=>s.x===n&&sameOpt(s,o)).forEach(s=>(by[s.d]=by[s.d]||[]).push(s));
+ const pts=Object.keys(by).sort().map(d=>{const a=by[d];let y;
+  if(k==='form'){y=m==='vol'?a.reduce((t,s)=>t+s.r,0):Math.max(...a.map(s=>s.r))}
+  else if(k==='bw'){const b=bwAt(d);y=m==='top'?Math.max(...a.map(s=>s.w)):m==='vol'?a.reduce((t,s)=>t+(b+s.w)*s.r,0):Math.max(...a.map(s=>(b+s.w)*(1+s.r/30)))}
+  else if(m==='top')y=Math.max(...a.map(s=>s.w));else if(m==='vol')y=a.reduce((t,s)=>t+s.w*s.r,0);else y=Math.max(...a.map(s=>s.w*(1+s.r/30)));return{t:Date.parse(d),d,y}});
+ const f=fitCurve(pts,$('cfit').value);drawChart($('cv'),pts,f.curve,k==='form'?'回':u);
+ const g=suggest(n,o);
+ $('cnote').textContent=(k==='form'?'フォーム種目は重量がないため、推定1RM・最大重量=1セットの最大回数、総挙上量=合計回数で表示します。':k==='bw'?'自重種目は、体重(身体の記録の直近値)+加重で計算します。最大重量は加重のみ。':(m==='e1rm'?'推定1RMはEpley式(重量×(1+回数/30))の概算で、実測ではありません。':''))+(f.slope30!=null?` 直線の傾き: 30日あたり ${f.slope30>=0?'+':''}${f.slope30.toFixed(2)}`:'')+` 次回の目標(目安): ${tgText(n,g)}`;
+ const h=$('hist');h.innerHTML='';Object.keys(by).sort().reverse().slice(0,10).forEach(d=>{const r=document.createElement('div');r.className='set';r.innerHTML=`<span>${d}</span><span>${by[d].map(s=>(k==='form'?'':k==='bw'?(s.w?'+'+s.w:'自重')+'×':s.w+'×')+s.r).join(' , ')}</span>`;h.appendChild(r)});if(!pts.length)h.innerHTML='<div class="mut">記録なし</div>'}
+$('cex').onchange=()=>{$('copt').dataset.ex='';renderChart()};$('copt').onchange=renderChart;$('cmet').onchange=renderChart;$('cfit').onchange=renderChart;
 // ---- 身体 ----
 let bshow=15;
 const lbm=x=>x.w!=null&&x.f!=null?x.w*(1-x.f/100):null;
@@ -250,10 +305,10 @@ function renderExList(){const box=$('exlist');box.innerHTML='';db.ex.forEach((e,
   const rn=document.createElement('button');rn.className='sm';rn.textContent='名前変更';rn.onclick=()=>{const nn=(prompt('新しい名前',e.n)||'').trim();if(!nn||nn===e.n)return;if(db.ex.some(x=>x.n===nn)){alert('同じ名前の種目があります');return}db.sets.forEach(s=>{if(s.x===e.n)s.x=nn});e.n=nn;save();fillEx();onEx()};
   const del=document.createElement('button');del.className='sm';del.textContent='削除';del.style.marginLeft='6px';del.onclick=()=>{const msg=cnt?`「${e.n}」と、その記録${cnt}件をすべて削除します。元に戻せません。よろしいですか?`:`「${e.n}」を削除しますか?`;if(!confirm(msg))return;db.ex.splice(i,1);db.sets=db.sets.filter(s=>s.x!==e.n);save();fillEx();onEx();renderToday()};
   w.appendChild(rn);w.appendChild(del);r.appendChild(w);box.appendChild(r)})}
-$('nadd').onclick=()=>{const n=$('nex').value.trim();if(!n)return;if(db.ex.some(e=>e.n===n)){alert('同じ名前の種目があります');return}db.ex.push({n,w:parseFloat($('nw').value)||null,u:$('nu').value});save();fillEx();onEx();$('nex').value='';$('nw').value=''};
+$('nadd').onclick=()=>{const n=$('nex').value.trim();if(!n)return;if(db.ex.some(e=>e.n===n)){alert('同じ名前の種目があります');return}{const o={n,w:parseFloat($('nw').value)||null,u:$('nu').value};if($('nk').value!=='kg')o.k=$('nk').value;db.ex.push(o)}save();fillEx();onEx();$('nex').value='';$('nw').value=''};
 $('nprop').onclick=()=>{let k=0;PROP.forEach(n=>{if(!db.ex.some(e=>e.n===n)){db.ex.push({n,w:null,u:'kg'});k++}});save();fillEx();alert(k?k+'種目を追加しました':'追加する種目はありません(すべて登録済み)')};
 $('exj').onclick=()=>dl('kintore-backup-'+today()+'.json',JSON.stringify(db),'application/json');
-$('exc').onclick=()=>dl('kintore-sets-'+today()+'.csv','﻿日付,種目,重量,単位,回数,RPE\n'+[...db.sets].sort((a,b)=>a.d<b.d?-1:1).map(s=>[s.d,s.x,s.w,exOf(s.x).u,s.r,s.p||''].join(',')).join('\n'),'text/csv');
+$('exc').onclick=()=>dl('kintore-sets-'+today()+'.csv','﻿日付,種目,重量,単位,回数,RPE,左右/フォーム\n'+[...db.sets].sort((a,b)=>a.d<b.d?-1:1).map(s=>[s.d,s.x,s.w,exOf(s.x).u,s.r,s.p||'',s.o||''].join(',')).join('\n'),'text/csv');
 $('imj').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.ex||!j.sets||!j.body)throw 0;if(confirm('現在のデータを置き換えます。よろしいですか?')){db=j;save();fillEx();onEx();renderToday();renderChart();renderBody()}}catch(x){alert('読み込めない形式です')}e.target.value=''};
 $('wipe').onclick=()=>{if(confirm('全データを削除します。元に戻せません。')&&confirm('本当に削除しますか?')){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}};
 // ---- ナビ ----
