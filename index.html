@@ -163,9 +163,9 @@ const GL={push:["ベンチプレス","ダンベルプレス","インクライン
 const GORD=[].concat(GL.push,GL.pull,GL.legs);
 const grpOf=n=>{const e=exOf(n);if(e.g)return e.g;for(const g of GK)if(GL[g].includes(n))return g;return 'push'};
 const sortedEx=()=>db.ex.map((e,i)=>[e,i]).sort((a,b)=>{const ra=GORD.indexOf(a[0].n),rb=GORD.indexOf(b[0].n);return GK.indexOf(grpOf(a[0].n))-GK.indexOf(grpOf(b[0].n))||(ra<0?999:ra)-(rb<0?999:rb)||a[1]-b[1]}).map(x=>x[0]);
-function chips(box,pick,sel){box.innerHTML='';const by={};sortedEx().forEach(e=>{(by[grpOf(e.n)]=by[grpOf(e.n)]||[]).push(e)});
+function chips(box,pick,sel){box.innerHTML='';box._selw=null;const by={};sortedEx().forEach(e=>{(by[grpOf(e.n)]=by[grpOf(e.n)]||[]).push(e)});
  GK.forEach(g=>{if(!by[g])return;const [nm,col]=GRP[g];const h=document.createElement('div');h.className='gh';h.style.color=col;h.textContent=nm;box.appendChild(h);const w=document.createElement('div');w.className='chips';
-  by[g].forEach(e=>{const b=document.createElement('button');b.type='button';b.className='chip'+(e.n===sel?' on':'');b.style.setProperty('--gc',col);b.textContent=e.n;b.onclick=()=>pick(e.n);w.appendChild(b)});box.appendChild(w)})}
+  by[g].forEach(e=>{const b=document.createElement('button');b.type='button';b.className='chip'+(e.n===sel?' on':'');b.style.setProperty('--gc',col);b.textContent=e.n;b.onclick=()=>pick(e.n);w.appendChild(b);if(e.n===sel)box._selw=w});box.appendChild(w)})}
 function fillEx(){for(const id of['ex','cex']){const s=$(id),v=s.value;s.innerHTML='';const by={};sortedEx().forEach(e=>{(by[grpOf(e.n)]=by[grpOf(e.n)]||[]).push(e)});
   GK.forEach(g=>{if(!by[g])return;const og=document.createElement('optgroup');og.label=GRP[g][0];by[g].forEach(e=>{const o=document.createElement('option');o.value=e.n;o.textContent=e.n;og.appendChild(o)});s.appendChild(og)});
   if(v&&db.ex.some(e=>e.n===v))s.value=v}renderExList()}
@@ -239,7 +239,7 @@ function onEx(fill){const n=$('ex').value,e=exOf(n),k=kindOf(n),os=optOf(n),u=e.
  const fp=p=>(k==='bw'?(p.w?'+'+p.w+u:'自重'):p.w+u)+'×'+p.r;
  $('tg').textContent=N.nx?`次: ${N.nx.t==='w'?'ウォームアップ':'本番'} ${k==='form'?N.nx.r+'回':(N.nx.w!=null?fp(N.nx):'軽めの重量')+(N.nx.t==='m'?'以上':'')}`:'今日の予定は完了(追加も可)';
  $('tv').textContent=(N.W.length?`ウォームアップ ${Math.min(N.nw,N.W.length)}/${N.W.length}・`:'')+`本番 ${N.nm}/${N.M.length}セット`+(k==='form'?'':` ・ ボリューム ${kgs(N.dv)} / 目標 ${kgs(N.tv)}(残り ${kgs(Math.max(0,N.tv-N.dv))})`);
- $('tgn').textContent='予定: '+N.W.map(p=>'W '+fp(p)).concat(['本番 '+tgText(n,g)]).join(' → ')+'。'+g.why+'(目安・未確認)';
+ $('tgn').textContent='予定: '+N.W.map(p=>'W '+fp(p)).concat(['本番 '+tgText(n,g)]).join(' → ')+'。'+g.why+'(目安・未確認)'+(exOf(n).mx&&g.w>0?'。最大挙上'+exOf(n).mx+exOf(n).u+'の約'+Math.round(g.w/exOf(n).mx*100)+'%':'');
  $('stype').value=N.nx?N.nx.t:'m';
  const dflt=l?l.w:(k==='bw'?0:(e.w??''));
  if(fill){if(k!=='form')$('w').value=N.nx&&N.nx.w!=null?N.nx.w:dflt;$('r').value=N.nx&&N.nx.t==='w'?N.nx.r:''}
@@ -371,10 +371,11 @@ $('bexp').onclick=()=>dl('kintore-body-'+today()+'.csv','﻿日付,体重,骨格
 // ---- 設定 ----
 const dl=(name,text,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 let exSel=null,tgOpen=false;
-function renderExList(){chips($('exlist'),n=>{exSel=exSel===n?null:n;tgOpen=false;renderExList()},exSel);const box=$('exedit');
- const e=db.ex.find(x=>x.n===exSel);if(!e){box.classList.add('hide');return}box.classList.remove('hide');box.innerHTML='';
+function bestInfo(n){const a=db.sets.filter(s=>s.x===n&&!isW(s)&&s.w>0&&s.r>0);if(!a.length)return '記録なし';let t=0,m=0;a.forEach(s=>{t=Math.max(t,s.w);m=Math.max(m,s.w*(1+s.r/30))});return '最大'+t+'、推定1RM '+(Math.round(m*10)/10)+'(Epley・概算)'}
+function renderExList(){{const bx=$('exedit')||window._exbox;if(bx){window._exbox=bx;$('exlist').after(bx)}}chips($('exlist'),n=>{exSel=exSel===n?null:n;tgOpen=false;renderExList();if(exSel)setTimeout(()=>$('exedit').scrollIntoView({block:'nearest',behavior:'smooth'}),30)},exSel);const box=$('exedit');
+ const e=db.ex.find(x=>x.n===exSel);if(!e){box.classList.add('hide');return}box.classList.remove('hide');box.innerHTML='';{const w=$('exlist')._selw;if(w&&w.nextSibling!==box)w.parentNode.insertBefore(box,w.nextSibling)}
  const cnt=db.sets.filter(s=>s.x===e.n).length,n=e.n;
- const head=document.createElement('div');head.innerHTML=`<b>${n}</b> <span class="mut">${GRP[grpOf(n)][0]}/${TYPES[typeOf(n)]}/本番${nsOf(n)}セット・ウォームアップ${wuOf(n)}セット${stk(n)?'/ウエイトスタック設定済み':''}${cnt?'/記録'+cnt+'件':''}</span>`;box.appendChild(head);
+ const head=document.createElement('div');head.innerHTML=`<b>${n}</b> <span class="mut">${GRP[grpOf(n)][0]}/${TYPES[typeOf(n)]}/本番${nsOf(n)}セット・ウォームアップ${wuOf(n)}セット${e.mx?'/最大挙上'+e.mx+e.u:''}${stk(n)?'/ウエイトスタック設定済み':''}${cnt?'/記録'+cnt+'件':''}</span>`;box.appendChild(head);
  const bar=document.createElement('div');bar.className='row';bar.style.marginTop='8px';
  const mk=(txt,fn,col)=>{const b=document.createElement('button');b.textContent=txt;b.onclick=fn;if(col)b.style.color=col;bar.appendChild(b)};
  mk('名前変更',()=>{const nn=(prompt('新しい名前',n)||'').trim();if(!nn||nn===n)return;if(db.ex.some(x=>x.n===nn)){alert('同じ名前の種目があります');return}db.sets.forEach(s=>{if(s.x===n)s.x=nn});e.n=nn;exSel=nn;save();fillEx();onEx()});
@@ -384,12 +385,13 @@ function renderExList(){chips($('exlist'),n=>{exSel=exSel===n?null:n;tgOpen=fals
  if(tgOpen){const f=document.createElement('div');const opt=(a,v)=>a.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${l}</option>`).join('');
   f.innerHTML=`<div class="row"><div><label>本番セット数</label><select id="e_ns">${opt([1,2,3,4,5,6].map(x=>[x,x]),nsOf(n))}</select></div><div><label>ウォームアップ数</label><select id="e_wu">${opt([0,1,2,3].map(x=>[x,x]),wuOf(n))}</select></div></div>
   <div class="row"><div><label>区分</label><select id="e_g">${opt(GK.map(g=>[g,GRP[g][0]]),grpOf(n))}</select></div><div><label>器具</label><select id="e_t">${opt(Object.keys(TYPES).map(k=>[k,TYPES[k]]),typeOf(n))}</select></div></div>
+  <div class="row"><div><label>最大挙上重量(1回の限界・任意)</label><input id="e_mx" type="number" inputmode="decimal" step="0.5" min="0" value="${e.mx||''}" placeholder="例 80"></div><div class="mut" style="align-self:end">記録からの目安: ${bestInfo(n)}</div></div>
   <div class="row"><button class="pri" id="e_ok">保存</button><button id="e_df" style="margin-top:8px">器具の既定に戻す</button></div>
   <div class="mut" style="margin-top:6px">既定: マシン=ウォームアップ1・本番3、バーベル=ウォームアップ2・本番2、ダンベル=ウォームアップなし・本番3。器具を変えると、セット数は変更後の既定になります(保存後に個別に変えることも可)。${stk(n)?'この種目はウエイトスタックの重量(ダイヤル含む)に合わせて提示します。':''}</div>`;
   box.appendChild(f);
   const syncDef=()=>{const d=TYPEDEF[$('e_t').value];$('e_ns').value=d[0];$('e_wu').value=d[1]};$('e_t').onchange=syncDef;
-  $('e_ok').onclick=()=>{e.ns=+$('e_ns').value;e.wu=+$('e_wu').value;e.g=$('e_g').value;e.t=$('e_t').value;save();tgOpen=false;fillEx();onEx(true)};
-  $('e_df').onclick=()=>{delete e.ns;delete e.wu;delete e.t;save();tgOpen=false;fillEx();onEx(true)}}}
+  $('e_ok').onclick=()=>{e.ns=+$('e_ns').value;e.wu=+$('e_wu').value;e.g=$('e_g').value;e.t=$('e_t').value;{const v=parseFloat($('e_mx').value);if(v>0)e.mx=v;else delete e.mx}save();tgOpen=false;fillEx();onEx(true)};
+  $('e_df').onclick=()=>{delete e.ns;delete e.wu;delete e.t;delete e.mx;save();tgOpen=false;fillEx();onEx(true)}}}
 $('nadd').onclick=()=>{const n=$('nex').value.trim();if(!n)return;if(db.ex.some(e=>e.n===n)){alert('同じ名前の種目があります');return}{const o={n,w:parseFloat($('nw').value)||null,u:$('nu').value};if($('nk').value!=='kg')o.k=$('nk').value;if($('ng').value)o.g=$('ng').value;if($('nt').value)o.t=$('nt').value;db.ex.push(o)}save();fillEx();onEx();$('nex').value='';$('nw').value=''};
 $('nprop').onclick=()=>{let k=0;PROP.forEach(n=>{if(!db.ex.some(e=>e.n===n)){db.ex.push({n,w:null,u:'kg'});k++}});save();fillEx();alert(k?k+'種目を追加しました':'追加する種目はありません(すべて登録済み)')};
 $('exj').onclick=()=>dl('kintore-backup-'+today()+'.json',JSON.stringify(db),'application/json');
