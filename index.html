@@ -3,16 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b6e99">
+<meta name="theme-color" content="#2c5d66">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <title>筋トレ記録</title>
 <style>
-:root{--bg:#f4f7f9;--fg:#1b2630;--card:#fff;--ac:#0b6e99;--mut:#5f7080;--line:#d6dee5;--ok:#c0562a;--bad:#b3261e}
-@media (prefers-color-scheme:dark){:root{--bg:#0f161c;--fg:#e6edf3;--card:#18222b;--ac:#5cc0e8;--mut:#9aabba;--line:#2c3a46;--ok:#ffb070;--bad:#ff8a80}}
+:root{--bg:#fff;--fg:#1d2b30;--card:#fff;--ac:#c9434f;--tl:#2c5d66;--mut:#5a6b73;--line:#e6d3d2;--ok:#2c7f8a;--bad:#b3261e;--tint:#fff3f1}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Noto Sans JP","Yu Gothic",sans-serif;padding-bottom:76px}
-header{background:var(--ac);color:#fff;padding:2px 6px 2px 16px;font-weight:bold;display:flex;align-items:center;justify-content:space-between;min-height:48px}
+header{background:linear-gradient(90deg,#2c5d66,#3f7f86);color:#fff;padding:2px 6px 2px 16px;font-weight:bold;display:flex;align-items:center;justify-content:space-between;min-height:48px}
 header button{width:44px;min-height:44px;padding:0;border:0;background:none;color:#fff;display:flex;align-items:center;justify-content:center}
 header svg{width:26px;height:26px;fill:currentColor}
 button:disabled{opacity:.4}
@@ -23,25 +22,40 @@ html,body{touch-action:pan-y}
 #bsel{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:.9rem;background:var(--bg)}
 #ts{margin-top:0;min-height:128px;font-size:2.2rem;border-radius:20px}
 #tr{margin-top:16px;min-height:96px;font-size:1.7rem;border-radius:20px}
-@keyframes flash{from{background:rgba(11,110,153,.28)}to{background:transparent}}
+@keyframes flash{from{background:rgba(201,67,79,.25)}to{background:transparent}}
 .set.new{animation:flash 2.4s ease-out}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#1b2630;color:#fff;padding:10px 18px;border-radius:999px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
 #toast.on{opacity:.95}
 main{padding:12px 16px;max-width:640px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
 h2{font-size:1rem;margin:0 0 8px}
-label{display:block;font-size:.8rem;color:var(--mut);margin-top:6px}
+label{display:block;font-size:.85rem;color:#3d4f57;font-weight:700;margin-top:6px}
 input,select,button,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;min-height:44px}
 .row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
 button.pri{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:bold;margin-top:8px}
+button.sm{border-color:#d9b8b8}
 button.sm{width:auto;min-height:36px;padding:4px 10px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;border-radius:0;background:none;min-height:56px;font-size:.78rem;color:var(--mut);padding:4px}
-nav button[aria-current=true]{color:var(--ac);font-weight:bold;border-top:3px solid var(--ac)}
+nav button[aria-current=true]{color:var(--ac);font-weight:bold;border-top:3px solid var(--ac);background:var(--tint)}
 .set{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .mut{color:var(--mut);font-size:.85rem}
 canvas{width:100%;height:240px;display:block}
 .hide{display:none}
+.card{border-color:#ecd9d7;box-shadow:0 1px 3px rgba(44,93,102,.08)}
+h2{color:var(--tl);border-left:5px solid var(--ac);padding-left:8px}
+#w,#r,#ns,#rpe,#bw,#bm,#bf,#bd,#d,#exb{background:var(--tint);border:2px solid var(--ac);font-size:1.35rem;font-weight:700;min-height:58px;color:#1d2b30}
+#w,#r,#ns,#rpe,#bw,#bm,#bf{text-align:center}
+#bd,#d{font-size:1.1rem}
+#w:focus,#r:focus,#ns:focus,#rpe:focus,#bw:focus,#bm:focus,#bf:focus,#exb:focus{outline:3px solid #f2a7ad;background:#fff}
+#exb{text-align:left;font-size:1.05rem;background:#fff}
+#stype{border:2px solid var(--tl);font-weight:700}
+.gh{font-weight:700;margin:10px 0 4px;font-size:.95rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{width:auto;min-height:44px;padding:6px 12px;border:2px solid var(--gc);color:var(--gc);background:#fff;border-radius:999px;font-weight:700;font-size:.95rem}
+.chip.on{background:var(--gc);color:#fff}
+#expick{border:1px solid var(--line);border-radius:12px;padding:6px 10px 12px;margin-top:8px;background:#fff}
+#exedit{border:2px solid var(--tl);border-radius:12px;padding:10px;margin-top:10px;background:#f4fafb}
 table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{border-bottom:1px solid var(--line);padding:4px;text-align:right}th:first-child,td:first-child{text-align:left}
 iframe{width:100%;height:calc(100vh - 150px);min-height:520px;border:0;border-radius:12px;background:var(--card)}
 </style>
@@ -53,7 +67,8 @@ iframe{width:100%;height:calc(100vh - 150px);min-height:520px;border:0;border-ra
 <section id="p-log">
  <div class="card"><h2>セットを記録</h2>
   <div class="row"><div style="flex:.85"><label>日付</label><input type="date" id="d"></div>
-  <div style="flex:1.15"><label>種目</label><select id="ex"></select></div></div>
+  <div style="flex:1.15"><label>種目(タップで選択)</label><button type="button" id="exb"></button><select id="ex" class="hide"></select></div></div>
+  <div id="expick" class="hide"></div>
   <div class="row hide" id="optrow"><div><label id="optl">フォーム</label><select id="opt"></select></div></div>
   <div class="row" style="align-items:center;margin-top:6px"><div class="mut" id="last" style="flex:1"></div><button class="sm" id="same" style="flex:none;width:auto">前回と同じ値</button></div>
   <div class="row" style="align-items:center;margin-top:4px"><div id="tg" style="flex:1;font-size:.95rem;font-weight:600"></div><button class="sm" id="tgset" style="flex:none;width:auto">次を入力</button></div>
@@ -81,7 +96,7 @@ iframe{width:100%;height:calc(100vh - 150px);min-height:520px;border:0;border-ra
 <section id="p-chart" class="hide">
  <div class="card"><h2>伸びのグラフ</h2>
   <div class="row"><div><select id="cex"></select></div><div id="coptw" class="hide"><select id="copt"></select></div></div>
-  <div class="row"><div><label>指標</label><select id="cmet"><option value="e1rm">推定1RM(Epley式)</option><option value="top">最大重量</option><option value="mvol">本番ボリューム(ウォームアップ除く)</option><option value="vol">総挙上量(ウォームアップ含む)</option></select></div>
+  <div class="row"><div><label>指標</label><select id="cmet"><option value="vol">ボリューム(ウォームアップ含む)</option><option value="e1rm">推定1RM(Epley式・本番のみ)</option><option value="top">最大重量(本番のみ)</option></select></div>
   <div><label>近似曲線</label><select id="cfit"><option value="none">なし</option><option value="lin">直線</option><option value="quad">2次曲線</option></select></div></div>
   <canvas id="cv"></canvas><div class="mut" id="cnote"></div></div>
  <div class="card"><h2>履歴(種目別、直近)</h2><div id="hist"></div></div>
@@ -110,16 +125,14 @@ iframe{width:100%;height:calc(100vh - 150px);min-height:520px;border:0;border-ra
 </section>
 <section id="p-set" class="hide">
  <div class="card"><h2>種目の管理</h2>
-  <div id="exlist"></div>
+  <div class="mut" style="margin-bottom:4px">種目をタップすると、名前変更・目標の設定・削除ができます。</div>
+  <div id="exlist"></div><div id="exedit" class="hide"></div>
   <label>種目を追加</label><input id="nex" placeholder="種目名">
   <div class="row" style="margin-top:6px"><input id="nw" type="number" placeholder="初期重量(任意)" step="0.5"><select id="nu"><option>kg</option><option>lb</option></select></div>
+  <div class="row"><div><label>区分</label><select id="ng"><option value="">自動</option><option value="push">Push</option><option value="pull">Pull</option><option value="legs">Legs</option></select></div><div><label>器具(セット数の既定)</label><select id="nt"><option value="">自動</option><option value="m">マシン</option><option value="b">バーベル</option><option value="d">ダンベル</option><option value="x">その他(ウォームアップなし)</option></select></div></div>
   <label>記録の種類</label><select id="nk"><option value="kg">通常(重量×回数)</option><option value="bw">自重+加重</option><option value="form">フォーム選択(重量なし)</option><option value="side">左右を選択</option></select>
   <button class="pri" id="nadd">追加</button>
   <button id="nprop" style="margin-top:8px">提案の種目(02資料)をまとめて追加</button></div>
- <div class="card"><h2>目標の設定</h2>
-  <div class="row"><div><label>本番セット数(1種目あたり)</label><select id="cns"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
-  <div><label>ウォームアップ数</label><select id="cwu"><option>0</option><option>1</option><option selected>2</option><option>3</option></select></div></div>
-  <div class="mut" style="margin-top:6px">ウォームアップは本番重量の約75%・90%などを、目標として提示します(通常・左右の種目のみ)。1RMや重量アップの判定には本番セットだけを使い、総ボリュームにはウォームアップも含めます。</div></div>
  <div class="card"><h2>バックアップ</h2><div class="mut">データはこの端末のブラウザ内だけに保存され、外部へ送信しません。ブラウザのデータ消去で消えるため、時々書き出してください。</div>
   <button class="pri" id="exj">JSONで書き出し(全データ)</button>
   <button id="exc" style="margin-top:8px">CSVで書き出し(トレーニング)</button>
@@ -130,19 +143,42 @@ iframe{width:100%;height:calc(100vh - 150px);min-height:520px;border:0;border-ra
 <nav><button data-p="log" aria-current="true">記録</button><button data-p="timer" id="ntimer">タイマー</button><button data-p="chart">グラフ</button><button data-p="body">身体</button><button data-p="help">解説</button></nav>
 <script>
 const KEY='kintore-v1';
-const BASE=[["ダンベルプレス",28],["インクラインダンベルプレス",26],["サイドレイズ",10],["ダンベルショルダープレス",22],["フェイスプル",17.5],["ケーブルクロスオーバー",50,"lb"],["ラットプルダウン",60],["シーテッドローイング",70],["ダンベルシュラッグ",32],["バーベルスクワット",70],["レッグエクステンション",85],["レッグカール",42.5],["スタンディングカーフ",145],["アブドミナル",75],["ブルガリアンスクワット",14],["パロフプレス",null],["ケーブルウッドチョップ",null],["ファーマーズキャリー",null],["ステップアップ",null],["リストカール",null],["チンニング",null],["アブローラー",null]];
+const BASE=[["ダンベルプレス",28],["インクラインダンベルプレス",26],["サイドレイズ",10],["ダンベルショルダープレス",22],["フェイスプル",17.5],["ケーブルクロスオーバー",50,"lb"],["ラットプルダウン",60],["シーテッドローイング",70],["ダンベルシュラッグ",32],["バーベルスクワット",70],["レッグエクステンション",85],["レッグカール",42.5],["スタンディングカーフ",145],["アブドミナル",75],["ブルガリアンスクワット",14],["パロフプレス",null],["ケーブルウッドチョップ",null],["ファーマーズキャリー",null],["ステップアップ",null],["リストカール",null],["チンニング",null],["アブローラー",null],["ベンチプレス",null],["オーバーヘッドエクステンション",null],["ワンハンドローイング",null],["ロー(マシン)",null],["プリチャーカール",null],["Tバーロー",null],["レッグプレス",null]];
 const PROP=["チンニング","アブローラー","ケーブルプレスダウン","ケーブル外旋","リバースリストカール","ハンマーカール","レッグプレス","グルートブリッジ","サイドプランク","プランク","デッドバグ","リバースランジ","サイドランジ","ヒップアブダクション","リアデルトイド","Tバーロー","バトルロープ","チェストプレス","デッドハング","アームカール"];
 const ANIME=["チンニング","アブローラー","ダンベルプレス","ショルダープレス","ラットプルダウン","シーテッドロー","フェイスプル","ケーブルウッドチョップ","パロフプレス","バーベルスクワット","ブルガリアンスクワット","ステップアップ","ファーマーズキャリー","プランク"];
 const HEIGHT=1.75;
 const store={get(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v));return true}catch(e){alert('保存できませんでした(容量またはブラウザ設定)。JSONで書き出してください。');return false}}};
 let db=store.get()||{ex:BASE.map(([n,w,u])=>({n,w,u:u||'kg'})),sets:[],body:[{d:'2026-10-17',w:66.4,m:30.4,f:18.7}]};
+function migrate(){if(db.mig3)return;BASE.forEach(([n,w,u])=>{if(!db.ex.some(e=>e.n===n))db.ex.push({n,w,u:u||"kg"})});db.mig3=1;save()}
 const $=id=>document.getElementById(id),today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
 const save=()=>store.set(db);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 $('d').value=today();$('bd').value=today();
-function fillEx(){for(const id of['ex','cex']){const s=$(id),v=s.value;s.innerHTML='';db.ex.forEach(e=>{const o=document.createElement('option');o.value=e.n;o.textContent=e.n;s.appendChild(o)});if(v&&db.ex.some(e=>e.n===v))s.value=v}renderExList()}
 const exOf=n=>db.ex.find(e=>e.n===n)||{u:'kg'};
-const CFG=()=>db.cfg||(db.cfg={ns:3,wu:2});
+// ---- 区分(Push/Pull/Legs)と並び順(使う筋肉が近い種目を隣に) ----
+const GK=['push','pull','legs'],GRP={push:['Push(押す)','#d1495b'],pull:['Pull(引く)','#1f8a7d'],legs:['Legs(脚・体幹)','#3f6fb5']};
+const GL={push:["ベンチプレス","ダンベルプレス","インクラインダンベルプレス","チェストプレス","ケーブルクロスオーバー","ダンベルショルダープレス","サイドレイズ","フェイスプル","オーバーヘッドエクステンション","ケーブルプレスダウン"],
+ pull:["チンニング","ラットプルダウン","シーテッドローイング","ロー(マシン)","ワンハンドローイング","Tバーロー","リアデルトイド","ケーブル外旋","ダンベルシュラッグ","ファーマーズキャリー","デッドハング","プリチャーカール","アームカール","ハンマーカール","リストカール","リバースリストカール"],
+ legs:["バーベルスクワット","レッグプレス","ブルガリアンスクワット","ステップアップ","リバースランジ","サイドランジ","レッグエクステンション","レッグカール","グルートブリッジ","ヒップアブダクション","スタンディングカーフ","アブドミナル","アブローラー","プランク","サイドプランク","デッドバグ","ケーブルウッドチョップ","パロフプレス","バトルロープ"]};
+const GORD=[].concat(GL.push,GL.pull,GL.legs);
+const grpOf=n=>{const e=exOf(n);if(e.g)return e.g;for(const g of GK)if(GL[g].includes(n))return g;return 'push'};
+const sortedEx=()=>db.ex.map((e,i)=>[e,i]).sort((a,b)=>{const ra=GORD.indexOf(a[0].n),rb=GORD.indexOf(b[0].n);return GK.indexOf(grpOf(a[0].n))-GK.indexOf(grpOf(b[0].n))||(ra<0?999:ra)-(rb<0?999:rb)||a[1]-b[1]}).map(x=>x[0]);
+function chips(box,pick,sel){box.innerHTML='';const by={};sortedEx().forEach(e=>{(by[grpOf(e.n)]=by[grpOf(e.n)]||[]).push(e)});
+ GK.forEach(g=>{if(!by[g])return;const [nm,col]=GRP[g];const h=document.createElement('div');h.className='gh';h.style.color=col;h.textContent=nm;box.appendChild(h);const w=document.createElement('div');w.className='chips';
+  by[g].forEach(e=>{const b=document.createElement('button');b.type='button';b.className='chip'+(e.n===sel?' on':'');b.style.setProperty('--gc',col);b.textContent=e.n;b.onclick=()=>pick(e.n);w.appendChild(b)});box.appendChild(w)})}
+function fillEx(){for(const id of['ex','cex']){const s=$(id),v=s.value;s.innerHTML='';const by={};sortedEx().forEach(e=>{(by[grpOf(e.n)]=by[grpOf(e.n)]||[]).push(e)});
+  GK.forEach(g=>{if(!by[g])return;const og=document.createElement('optgroup');og.label=GRP[g][0];by[g].forEach(e=>{const o=document.createElement('option');o.value=e.n;o.textContent=e.n;og.appendChild(o)});s.appendChild(og)});
+  if(v&&db.ex.some(e=>e.n===v))s.value=v}renderExList()}
+// ---- 器具の種類ごとの既定セット数 [本番, ウォームアップ] ----
+const TYPES={m:'マシン',b:'バーベル',d:'ダンベル',x:'その他(ウォームアップなし)'};
+const TYPEDEF={m:[3,1],b:[2,2],d:[3,0],x:[3,0]};
+const typeOf=n=>{const e=exOf(n);if(e.t)return e.t;if(/バーベル|ベンチプレス|Tバーロー/.test(n))return 'b';if(/ダンベル|オーバーヘッドエクステンション|ワンハンド|サイドレイズ|ブルガリアン|ステップアップ|ハンマーカール|アームカール|リストカール/.test(n))return 'd';if(kindOf(n)==='bw'||kindOf(n)==='form')return 'x';return 'm'};
+const nsOf=n=>exOf(n).ns??TYPEDEF[typeOf(n)][0],wuOf=n=>exOf(n).wu??TYPEDEF[typeOf(n)][1];
+// ---- ウエイトスタック(ジムの写真で確認した機種)。b=最小プレート s=プレート間隔 top=最上プレート d=2.5kgダイヤル(0/2.5/5)の有無 ----
+const STK={"アブドミナル":{b:5,s:7.5,top:95,d:1},"レッグエクステンション":{b:5,s:7.5,top:147.5,d:1},"レッグカール":{b:5,s:7.5,top:95,d:1},"スタンディングカーフ":{b:5,s:10,top:195,d:0}};
+const stk=n=>STK[n]||null,r2=x=>Math.round(x*100)/100;
+function allowedW(n){const t=stk(n);if(!t)return null;const a=[];for(let p=t.b;p<=t.top+.01;p=r2(p+t.s)){a.push(p);if(t.d){a.push(r2(p+2.5));a.push(r2(p+5))}}return a}
+function snapW(n,w){const a=allowedW(n);if(!a||w==null)return w;let b=a[0];a.forEach(x=>{if(Math.abs(x-w)<Math.abs(b-w)||(Math.abs(x-w)===Math.abs(b-w)&&x>b))b=x});return b}
 // 記録の種類: kg=通常 / bw=自重+加重 / form=フォーム選択(重量なし) / side=左右選択
 const KIND={"チンニング":"bw","アブローラー":"form","ブルガリアンスクワット":"side"};
 const OPTS={form:['膝つき','立コロ'],side:['左','右']};
@@ -156,12 +192,13 @@ const fmtSet=(s,u,k)=>k==='form'?`${s.r}回`:k==='bw'?`${s.w?'自重+'+s.w+u:'�
 function bwAt(d){const a=db.body.filter(x=>x.w!=null).sort((p,q)=>p.d<q.d?-1:1);let v=a.length?a[0].w:60;a.forEach(x=>{if(x.d<=d)v=x.w});return v}
 const volOf=(s,k)=>k==='form'?0:k==='bw'?(bwAt(s.d)+s.w)*s.r:s.w*s.r;
 // ---- 漸進性過負荷の目標(二重漸進法+本番セットの限界まで、の目安) ----
-const INC={"サイドレイズ":1,"フェイスプル":2.5,"ケーブルクロスオーバー":5};
+const INC={"サイドレイズ":1,"フェイスプル":2.5,"ケーブルクロスオーバー":5,"スタンディングカーフ":10};
 const incOf=(n,e)=>INC[n]||(e.u==='lb'?5:/ダンベル|ブルガリアン|ステップアップ/.test(n)?2:2.5);
 const rangeOf=(n,k,o)=>k==='form'?(o==='立コロ'?[3,8]:[8,15]):k==='bw'?[6,10]:(n==='サイドレイズ'||n==='フェイスプル'?[10,15]:[8,12]);
 const rnd=x=>Math.round(x*2)/2,avg=a=>a.reduce((t,v)=>t+v,0)/a.length;
 function sessionsOf(n,o){const by={};db.sets.filter(s=>s.x===n&&!isW(s)&&sameOpt(s,o)).forEach(s=>(by[s.d]=by[s.d]||[]).push(s));return Object.keys(by).sort().map(d=>({d,sets:by[d].sort((p,q)=>p.i-q.i)}))}
-function suggest(n,o){const e=exOf(n),k=kindOf(n),[lo,hi]=rangeOf(n,k,o),NS=CFG().ns,ss=sessionsOf(n,o);
+function suggest(n,o){const g=suggest0(n,o);if(g.w!=null&&stk(n))g.w=snapW(n,g.w);return g}
+function suggest0(n,o){const e=exOf(n),k=kindOf(n),[lo,hi]=rangeOf(n,k,o),NS=nsOf(n),ss=sessionsOf(n,o);
  if(!ss.length)return{w:k==='bw'?0:(e.w??null),r:lo,ns:NS,o,why:k==='form'?'初回の目安です。フォームを崩さずできる回数から始めます':e.w!=null?'初回: 初期重量から始める目安':'初回: '+lo+'回できる重さから始める目安'};
  const L=ss[ss.length-1].sets,reps=L.map(s=>s.r),mn=Math.min(...reps),pre=reps.join('/');
  const pain=L.some(s=>s.q);
@@ -175,11 +212,13 @@ function suggest(n,o){const e=exOf(n),k=kindOf(n),[lo,hi]=rangeOf(n,k,o),NS=CFG(
  if(A.length>=NS&&amax>=hi&&amin>=lo&&!pain){const inc=incOf(n,e);return{w:rnd(W+inc),r:lo,ns:NS,o,why:`前回 ${W}${unit}で先頭セット${amax}回(上限${hi}回に到達)・全セット${lo}回以上 → +${inc}${unit}`}}
  if(ss.length>=2){const p=ss[ss.length-2].sets.filter(s=>s.w===W);if(p.length&&avg(p.map(s=>s.r))<lo&&avg(ar)<lo&&W>0)return{w:rnd(W*.9),r:lo,ns:NS,o,why:`${W}${unit}で2回連続${lo}回に届かず → 疲労の可能性。約1割軽くして仕切り直す目安`}}
  return{w:W,r:Math.max(lo,Math.min(hi,amax+1)),ns:NS,o,why:(pain?'前回、痛み・違和感の記録あり → 重量は据え置き。痛みが続く場合は専門家へ。':'')+`前回 ${W}${unit}で ${ar.join('/')}回 → 同じ重量で回数を伸ばす(先頭セットが${hi}回に届いたら重量アップ)`+(A.length<NS?`。まず本番${NS}セットを目指す`:'')}}
-// 当日の計画: ウォームアップ(本番重量の75%/90%など) → 本番セット(1セット目は限界まで)
-function plan(n,o){const g=suggest(n,o),k=kindOf(n),e=exOf(n),c=CFG(),P=[];
- if((k==='kg'||k==='side')&&g.w>0&&c.wu>0){const inc=incOf(n,e),st=e.u==='lb'?5:inc>=2.5?2.5:inc>=2?2:1,rs=x=>Math.max(st,Math.round(x/st)*st);
-  const f=c.wu===1?[.8]:c.wu===2?[.75,.9]:[.6,.75,.9],rr=c.wu===1?[3]:c.wu===2?[5,3]:[8,5,3];
-  f.forEach((p,i)=>{const w=rs(g.w*p);if(w<g.w)P.push({t:'w',w,r:rr[i]})})}
+// ウォームアップ重量: ウエイトスタック機は「ダイヤルを動かさず、ピンの位置(プレート)だけ下げる」。他は2.5kg単位。
+function wuW(n,w,cnt){const fr=cnt===1?[.6]:cnt===2?[.6,.8]:[.5,.7,.9],t=stk(n),out=[];
+ fr.forEach(f=>{let x;if(t){const dial=t.d?r2((w-t.b)%t.s):0,pw=Math.max(t.b,r2(t.b+Math.round((f*w-dial-t.b)/t.s)*t.s));x=r2(pw+dial)}else x=Math.max(2.5,Math.round(w*f/2.5)*2.5);
+  if(x<w&&!out.includes(x))out.push(x)});return out}
+// 当日の計画: ウォームアップ(種目ごとの設定数) → 本番セット(1セット目は限界まで)
+function plan(n,o){const g=suggest(n,o),k=kindOf(n),P=[],c=wuOf(n);
+ if((k==='kg'||k==='side')&&g.w>0&&c>0){const rr=c===1?[8]:c===2?[5,3]:[8,5,3];wuW(n,g.w,c).forEach((w,i)=>P.push({t:'w',w,r:rr[i]}))}
  for(let q=0;q<g.ns;q++)P.push({t:'m',w:g.w,r:g.r});
  return{P,g}}
 function nextOf(n,o){const{P,g}=plan(n,o),d=$('d').value,k=kindOf(n);const a=db.sets.filter(s=>s.d===d&&s.x===n&&sameOpt(s,o));
@@ -189,7 +228,7 @@ function nextOf(n,o){const{P,g}=plan(n,o),d=$('d').value,k=kindOf(n);const a=db.
  return{P,g,W,M,nw,nm,nx,tv,dv,k}}
 function tgText(n,g){const e=exOf(n),k=kindOf(n),u=e.u;const wt=k==='form'?'':(k==='bw'?(g.w?'自重+'+g.w+u:'自重'):(g.w!=null?g.w+u:'軽めの重量'))+' × ';return(g.o&&OPTS[k]?g.o+' ':'')+wt+g.r+'回'+(k==='form'?'':'以上')+' × '+g.ns+'セット'}
 const kgs=x=>Math.round(x).toLocaleString()+'kg';
-function onEx(fill){const n=$('ex').value,e=exOf(n),k=kindOf(n),os=optOf(n),u=e.u;
+function onEx(fill){const n=$('ex').value,e=exOf(n),k=kindOf(n),os=optOf(n),u=e.u;const gc=GRP[grpOf(n)][1];$('exb').textContent=(n||'種目なし')+'  ▾';$('exb').style.borderColor=gc;$('exb').style.color=gc;chips($('expick'),x=>{$('expick').classList.add('hide');$('ex').value=x;$('ex').onchange()},n);
  $('optrow').classList.toggle('hide',!os);
  if(os){const cur=$('opt').dataset.ex===n?$('opt').value:'';$('opt').innerHTML=os.map(v=>`<option>${v}</option>`).join('');$('opt').dataset.ex=n;$('opt').value=cur&&os.includes(cur)?cur:os[0];$('optl').textContent=k==='form'?'フォーム(膝つきが基本)':'左右'}
  const o=os?$('opt').value:null,l=lastOf(n,o);
@@ -206,6 +245,7 @@ function onEx(fill){const n=$('ex').value,e=exOf(n),k=kindOf(n),os=optOf(n),u=e.
  if(fill){if(k!=='form')$('w').value=N.nx&&N.nx.w!=null?N.nx.w:dflt;$('r').value=N.nx&&N.nx.t==='w'?N.nx.r:''}
  else if(!$('w').value&&k!=='form')$('w').value=dflt}
 $('ex').onchange=()=>{$('w').value='';$('r').value='';onEx(true)};
+$('exb').onclick=()=>$('expick').classList.toggle('hide');
 $('opt').onchange=()=>{$('w').value='';onEx(true)};
 $('same').onclick=()=>{const n=$('ex').value,l=lastOf(n,optOf(n)?$('opt').value:null);if(l){$('w').value=l.w;$('r').value=l.r}};
 $('tgset').onclick=()=>{const n=$('ex').value,os=optOf(n),g=suggest(n,os?$('opt').value:null);if(os&&g.o&&g.o!==$('opt').value){$('opt').value=g.o}$('ns').value=1;onEx(true);const N=nextOf(n,os?$('opt').value:null);if(N.nx)$('r').value=N.nx.r};
@@ -258,7 +298,7 @@ function drawChart(cv,pts,curve,unit,selT){cv._g=null;const dpr=window.devicePix
 function renderChart(){const n=$('cex').value,m=$('cmet').value,e=exOf(n),u=e.u,k=kindOf(n),os=optOf(n);
  $('coptw').classList.toggle('hide',!os);
  if(os&&$('copt').dataset.ex!==n){$('copt').innerHTML=os.map(v=>`<option>${v}</option>`).join('');$('copt').dataset.ex=n;$('copt').value=os[0]}
- const o=os?$('copt').value:null;const by={},byAll={};db.sets.filter(s=>s.x===n&&sameOpt(s,o)).forEach(s=>{(byAll[s.d]=byAll[s.d]||[]).push(s);if(m==='vol'||!isW(s))(by[s.d]=by[s.d]||[]).push(s)});const mm=m==='mvol'?'vol':m;
+ const o=os?$('copt').value:null;const by={},byAll={};db.sets.filter(s=>s.x===n&&sameOpt(s,o)).forEach(s=>{(byAll[s.d]=byAll[s.d]||[]).push(s);if(m==='vol'||!isW(s))(by[s.d]=by[s.d]||[]).push(s)});const mm=m;
  const pts=Object.keys(by).sort().map(d=>{const a=by[d];let y;
   if(k==='form'){y=m==='vol'?a.reduce((t,s)=>t+s.r,0):Math.max(...a.map(s=>s.r))}
   else if(k==='bw'){const b=bwAt(d);y=mm==='top'?Math.max(...a.map(s=>s.w)):mm==='vol'?a.reduce((t,s)=>t+(b+s.w)*s.r,0):Math.max(...a.map(s=>(b+s.w)*(1+s.r/30)))}
@@ -329,18 +369,32 @@ $('bcsv').onchange=async e=>{const f=e.target.files[0];if(!f)return;let res=null
  else{save();renderBody();alert(`${res.n}件を取り込みました(日付を読めない行: ${res.bad})`)}e.target.value=''};
 $('bexp').onclick=()=>dl('kintore-body-'+today()+'.csv','﻿日付,体重,骨格筋量,体脂肪率\n'+[...db.body].sort((a,b)=>a.d<b.d?-1:1).map(x=>[x.d,x.w??'',x.m??'',x.f??''].join(',')).join('\n'),'text/csv');
 // ---- 設定 ----
-function cfgInit(){const c=CFG();$('cns').value=c.ns;$('cwu').value=c.wu}
-$('cns').onchange=()=>{CFG().ns=+$('cns').value;save();onEx()};$('cwu').onchange=()=>{CFG().wu=+$('cwu').value;save();onEx()};
 const dl=(name,text,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-function renderExList(){const box=$('exlist');box.innerHTML='';db.ex.forEach((e,i)=>{const cnt=db.sets.filter(s=>s.x===e.n).length;const r=document.createElement('div');r.className='set';r.innerHTML=`<span>${e.n} <span class="mut">(${e.u}${cnt?'、記録'+cnt+'件':''})</span></span>`;const w=document.createElement('span');
-  const rn=document.createElement('button');rn.className='sm';rn.textContent='名前変更';rn.onclick=()=>{const nn=(prompt('新しい名前',e.n)||'').trim();if(!nn||nn===e.n)return;if(db.ex.some(x=>x.n===nn)){alert('同じ名前の種目があります');return}db.sets.forEach(s=>{if(s.x===e.n)s.x=nn});e.n=nn;save();fillEx();onEx()};
-  const del=document.createElement('button');del.className='sm';del.textContent='削除';del.style.marginLeft='6px';del.onclick=()=>{const msg=cnt?`「${e.n}」と、その記録${cnt}件をすべて削除します。元に戻せません。よろしいですか?`:`「${e.n}」を削除しますか?`;if(!confirm(msg))return;db.ex.splice(i,1);db.sets=db.sets.filter(s=>s.x!==e.n);save();fillEx();onEx();renderToday()};
-  w.appendChild(rn);w.appendChild(del);r.appendChild(w);box.appendChild(r)})}
-$('nadd').onclick=()=>{const n=$('nex').value.trim();if(!n)return;if(db.ex.some(e=>e.n===n)){alert('同じ名前の種目があります');return}{const o={n,w:parseFloat($('nw').value)||null,u:$('nu').value};if($('nk').value!=='kg')o.k=$('nk').value;db.ex.push(o)}save();fillEx();onEx();$('nex').value='';$('nw').value=''};
+let exSel=null,tgOpen=false;
+function renderExList(){chips($('exlist'),n=>{exSel=exSel===n?null:n;tgOpen=false;renderExList()},exSel);const box=$('exedit');
+ const e=db.ex.find(x=>x.n===exSel);if(!e){box.classList.add('hide');return}box.classList.remove('hide');box.innerHTML='';
+ const cnt=db.sets.filter(s=>s.x===e.n).length,n=e.n;
+ const head=document.createElement('div');head.innerHTML=`<b>${n}</b> <span class="mut">${GRP[grpOf(n)][0]}/${TYPES[typeOf(n)]}/本番${nsOf(n)}セット・ウォームアップ${wuOf(n)}セット${stk(n)?'/ウエイトスタック設定済み':''}${cnt?'/記録'+cnt+'件':''}</span>`;box.appendChild(head);
+ const bar=document.createElement('div');bar.className='row';bar.style.marginTop='8px';
+ const mk=(txt,fn,col)=>{const b=document.createElement('button');b.textContent=txt;b.onclick=fn;if(col)b.style.color=col;bar.appendChild(b)};
+ mk('名前変更',()=>{const nn=(prompt('新しい名前',n)||'').trim();if(!nn||nn===n)return;if(db.ex.some(x=>x.n===nn)){alert('同じ名前の種目があります');return}db.sets.forEach(s=>{if(s.x===n)s.x=nn});e.n=nn;exSel=nn;save();fillEx();onEx()});
+ mk('目標の設定',()=>{tgOpen=!tgOpen;renderExList()});
+ mk('削除',()=>{const msg=cnt?`「${n}」と、その記録${cnt}件をすべて削除します。元に戻せません。よろしいですか?`:`「${n}」を削除しますか?`;if(!confirm(msg))return;db.ex.splice(db.ex.indexOf(e),1);db.sets=db.sets.filter(s=>s.x!==n);exSel=null;save();fillEx();onEx();renderToday()},'var(--bad)');
+ box.appendChild(bar);
+ if(tgOpen){const f=document.createElement('div');const opt=(a,v)=>a.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${l}</option>`).join('');
+  f.innerHTML=`<div class="row"><div><label>本番セット数</label><select id="e_ns">${opt([1,2,3,4,5,6].map(x=>[x,x]),nsOf(n))}</select></div><div><label>ウォームアップ数</label><select id="e_wu">${opt([0,1,2,3].map(x=>[x,x]),wuOf(n))}</select></div></div>
+  <div class="row"><div><label>区分</label><select id="e_g">${opt(GK.map(g=>[g,GRP[g][0]]),grpOf(n))}</select></div><div><label>器具</label><select id="e_t">${opt(Object.keys(TYPES).map(k=>[k,TYPES[k]]),typeOf(n))}</select></div></div>
+  <div class="row"><button class="pri" id="e_ok">保存</button><button id="e_df" style="margin-top:8px">器具の既定に戻す</button></div>
+  <div class="mut" style="margin-top:6px">既定: マシン=ウォームアップ1・本番3、バーベル=ウォームアップ2・本番2、ダンベル=ウォームアップなし・本番3。器具を変えると、セット数は変更後の既定になります(保存後に個別に変えることも可)。${stk(n)?'この種目はウエイトスタックの重量(ダイヤル含む)に合わせて提示します。':''}</div>`;
+  box.appendChild(f);
+  const syncDef=()=>{const d=TYPEDEF[$('e_t').value];$('e_ns').value=d[0];$('e_wu').value=d[1]};$('e_t').onchange=syncDef;
+  $('e_ok').onclick=()=>{e.ns=+$('e_ns').value;e.wu=+$('e_wu').value;e.g=$('e_g').value;e.t=$('e_t').value;save();tgOpen=false;fillEx();onEx(true)};
+  $('e_df').onclick=()=>{delete e.ns;delete e.wu;delete e.t;save();tgOpen=false;fillEx();onEx(true)}}}
+$('nadd').onclick=()=>{const n=$('nex').value.trim();if(!n)return;if(db.ex.some(e=>e.n===n)){alert('同じ名前の種目があります');return}{const o={n,w:parseFloat($('nw').value)||null,u:$('nu').value};if($('nk').value!=='kg')o.k=$('nk').value;if($('ng').value)o.g=$('ng').value;if($('nt').value)o.t=$('nt').value;db.ex.push(o)}save();fillEx();onEx();$('nex').value='';$('nw').value=''};
 $('nprop').onclick=()=>{let k=0;PROP.forEach(n=>{if(!db.ex.some(e=>e.n===n)){db.ex.push({n,w:null,u:'kg'});k++}});save();fillEx();alert(k?k+'種目を追加しました':'追加する種目はありません(すべて登録済み)')};
 $('exj').onclick=()=>dl('kintore-backup-'+today()+'.json',JSON.stringify(db),'application/json');
 $('exc').onclick=()=>dl('kintore-sets-'+today()+'.csv','﻿日付,種目,重量,単位,回数,RPE,左右/フォーム,種別,痛み\n'+[...db.sets].sort((a,b)=>a.d<b.d?-1:1).map(s=>[s.d,s.x,s.w,exOf(s.x).u,s.r,s.p||'',s.o||'',isW(s)?'ウォームアップ':'本番',s.q?'あり':''].join(',')).join('\n'),'text/csv');
-$('imj').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.ex||!j.sets||!j.body)throw 0;if(confirm('現在のデータを置き換えます。よろしいですか?')){db=j;save();cfgInit();fillEx();onEx(true);renderToday();renderChart();renderBody()}}catch(x){alert('読み込めない形式です')}e.target.value=''};
+$('imj').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.ex||!j.sets||!j.body)throw 0;if(confirm('現在のデータを置き換えます。よろしいですか?')){db=j;delete db.mig3;migrate();fillEx();onEx(true);renderToday();renderChart();renderBody()}}catch(x){alert('読み込めない形式です')}e.target.value=''};
 $('wipe').onclick=()=>{if(confirm('全データを削除します。元に戻せません。')&&confirm('本当に削除しますか?')){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}};
 // ---- ナビ ----
 const PAGES=['log','timer','chart','body','help','set'],SWIPE=['log','timer','chart','body','help'];
@@ -370,7 +424,7 @@ $('tauto').checked=T.auto!==false;$('tauto').onchange=()=>{T.auto=$('tauto').che
 function autoTimer(){if(T.auto===false)return false;T.acc=0;T.st=Date.now();T.run=true;tsave();trender();if(!raf)tick();return true}
 $('tr').onclick=()=>{T.acc=0;T.run=false;tsave();trender()};
 trender();
-cfgInit();fillEx();onEx(true);renderToday();
+migrate();fillEx();onEx(true);renderToday();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
