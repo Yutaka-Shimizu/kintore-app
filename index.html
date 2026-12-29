@@ -175,9 +175,9 @@ const TYPEDEF={m:[3,1],b:[2,2],d:[3,0],x:[3,0]};
 const typeOf=n=>{const e=exOf(n);if(e.t)return e.t;if(/バーベル|ベンチプレス|Tバーロー/.test(n))return 'b';if(/ダンベル|オーバーヘッドエクステンション|ワンハンド|サイドレイズ|ブルガリアン|ステップアップ|ハンマーカール|アームカール|リストカール/.test(n))return 'd';if(kindOf(n)==='bw'||kindOf(n)==='form')return 'x';return 'm'};
 const nsOf=n=>exOf(n).ns??TYPEDEF[typeOf(n)][0],wuOf=n=>exOf(n).wu??TYPEDEF[typeOf(n)][1];
 // ---- ウエイトスタック(ジムの写真で確認した機種)。b=最小プレート s=プレート間隔 top=最上プレート d=2.5kgダイヤル(0/2.5/5)の有無 ----
-const STK={"アブドミナル":{b:5,s:7.5,top:95,d:1},"レッグエクステンション":{b:5,s:7.5,top:147.5,d:1},"レッグカール":{b:5,s:7.5,top:95,d:1},"スタンディングカーフ":{b:5,s:10,top:195,d:0}};
+const STK={"アブドミナル":{b:5,s:7.5,top:95,d:1},"レッグエクステンション":{b:5,s:7.5,top:147.5,d:1},"レッグカール":{b:5,s:7.5,top:95,d:1},"スタンディングカーフ":{b:5,s:10,top:195,d:0},"ロー(マシン)":{b:5,s:7.5,top:147.5,d:1},"ラットプルダウン":{p:[5,12.5,20,27.5,35,42.5,50,60,70,80,90,100,110,120,130],d:0},"シーテッドローイング":{p:[5,12.5,20,27.5,35,42.5,50,60,70,80,90,100,110,120,130],d:0}};
 const stk=n=>STK[n]||null,r2=x=>Math.round(x*100)/100;
-function allowedW(n){const t=stk(n);if(!t)return null;const a=[];for(let p=t.b;p<=t.top+.01;p=r2(p+t.s)){a.push(p);if(t.d){a.push(r2(p+2.5));a.push(r2(p+5))}}return a}
+function allowedW(n){const t=stk(n);if(!t)return null;const a=[];if(t.p)return t.p.slice();for(let p=t.b;p<=t.top+.01;p=r2(p+t.s)){a.push(p);if(t.d){a.push(r2(p+2.5));a.push(r2(p+5))}}return a}
 function snapW(n,w){const a=allowedW(n);if(!a||w==null)return w;let b=a[0];a.forEach(x=>{if(Math.abs(x-w)<Math.abs(b-w)||(Math.abs(x-w)===Math.abs(b-w)&&x>b))b=x});return b}
 // 記録の種類: kg=通常 / bw=自重+加重 / form=フォーム選択(重量なし) / side=左右選択
 const KIND={"チンニング":"bw","アブローラー":"form","ブルガリアンスクワット":"side"};
@@ -209,12 +209,12 @@ function suggest0(n,o){const e=exOf(n),k=kindOf(n),[lo,hi]=rangeOf(n,k,o),NS=nsO
    return{w:0,r:hi,ns:NS,o,why:'立コロで全セット'+hi+'回以上。フォームを保てる範囲で続けます'}}
   return{w:0,r:Math.min(hi,mn+1),ns:NS,o,why:(pain?'前回、痛み・違和感の記録あり → 無理に増やさない。':'')+`前回 ${pre}回 → 同じフォームで回数を1つ伸ばす`+(L.length<NS?`(${NS}セットを目指す)`:'')}}
  const W=Math.max(...L.map(s=>s.w)),A=L.filter(s=>s.w===W),ar=A.map(s=>s.r),amin=Math.min(...ar),amax=Math.max(...ar),unit=e.u;
- if(A.length>=NS&&amax>=hi&&amin>=lo&&!pain){const inc=incOf(n,e);return{w:rnd(W+inc),r:lo,ns:NS,o,why:`前回 ${W}${unit}で先頭セット${amax}回(上限${hi}回に到達)・全セット${lo}回以上 → +${inc}${unit}`}}
- if(ss.length>=2){const p=ss[ss.length-2].sets.filter(s=>s.w===W);if(p.length&&avg(p.map(s=>s.r))<lo&&avg(ar)<lo&&W>0)return{w:rnd(W*.9),r:lo,ns:NS,o,why:`${W}${unit}で2回連続${lo}回に届かず → 疲労の可能性。約1割軽くして仕切り直す目安`}}
+ if(A.length>=NS&&amax>=hi&&amin>=lo&&!pain){const up=stk(n)?allowedW(n).filter(x=>x>W).sort((a,b)=>a-b)[0]:null,nw=stk(n)?(up??W):rnd(W+incOf(n,e)),inc=r2(nw-W);return{w:nw,r:lo,ns:NS,o,why:`前回 ${W}${unit}で先頭セット${amax}回(上限${hi}回に到達)・全セット${lo}回以上 → +${inc}${unit}`}}
+ if(ss.length>=2){const p=ss[ss.length-2].sets.filter(s=>s.w===W);if(p.length&&avg(p.map(s=>s.r))<lo&&avg(ar)<lo&&W>0)return{w:stk(n)?(allowedW(n).filter(x=>x<W&&x<=snapW(n,W*.9)).sort((a,b)=>b-a)[0]??allowedW(n).filter(x=>x<W).sort((a,b)=>b-a)[0]??W):rnd(W*.9),r:lo,ns:NS,o,why:`${W}${unit}で2回連続${lo}回に届かず → 疲労の可能性。約1割軽くして仕切り直す目安`}}
  return{w:W,r:Math.max(lo,Math.min(hi,amax+1)),ns:NS,o,why:(pain?'前回、痛み・違和感の記録あり → 重量は据え置き。痛みが続く場合は専門家へ。':'')+`前回 ${W}${unit}で ${ar.join('/')}回 → 同じ重量で回数を伸ばす(先頭セットが${hi}回に届いたら重量アップ)`+(A.length<NS?`。まず本番${NS}セットを目指す`:'')}}
 // ウォームアップ重量: ウエイトスタック機は「ダイヤルを動かさず、ピンの位置(プレート)だけ下げる」。他は2.5kg単位。
 function wuW(n,w,cnt){const fr=cnt===1?[.6]:cnt===2?[.6,.8]:[.5,.7,.9],t=stk(n),out=[];
- fr.forEach(f=>{let x;if(t){const dial=t.d?r2((w-t.b)%t.s):0,pw=Math.max(t.b,r2(t.b+Math.round((f*w-dial-t.b)/t.s)*t.s));x=r2(pw+dial)}else x=Math.max(2.5,Math.round(w*f/2.5)*2.5);
+ fr.forEach(f=>{let x;if(t&&t.p){x=snapW(n,f*w)}else if(t){const dial=t.d?r2((w-t.b)%t.s):0,pw=Math.max(t.b,r2(t.b+Math.round((f*w-dial-t.b)/t.s)*t.s));x=r2(pw+dial)}else x=Math.max(2.5,Math.round(w*f/2.5)*2.5);
   if(x<w&&!out.includes(x))out.push(x)});return out}
 // 当日の計画: ウォームアップ(種目ごとの設定数) → 本番セット(1セット目は限界まで)
 function plan(n,o){const g=suggest(n,o),k=kindOf(n),P=[],c=wuOf(n);
